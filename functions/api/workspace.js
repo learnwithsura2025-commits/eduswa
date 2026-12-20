@@ -21,6 +21,10 @@ function normEmail(v) {
   return s;
 }
 
+function normOwnerRole(v) {
+  return String(v || "").toLowerCase() === "parent" ? "parent" : "student";
+}
+
 async function verifyGoogleToken(request, env) {
   const auth = request.headers.get("Authorization") || "";
   const match = auth.match(/^Bearer\s+(.+)$/i);
@@ -53,7 +57,27 @@ async function verifyGoogleToken(request, env) {
 }
 
 function allowedEmails(record) {
-  return [record.ownerEmail, record.parent1Email, record.parent2Email].filter(Boolean);
+  return [...new Set([record.ownerEmail, record.studentEmail, record.parent1Email, record.parent2Email].filter(Boolean))];
+}
+
+function resolveRoleLabel(record, email) {
+  if (record.studentEmail && record.studentEmail === email) return "Student";
+  if (record.parent1Email && record.parent1Email === email) return "Parent 1";
+  if (record.parent2Email && record.parent2Email === email) return "Parent 2";
+  return record.ownerRole === "parent" ? "Parent 1" : "Student";
+}
+
+function normalizeRecordMembers(rec) {
+  const ownerRole = normOwnerRole(rec.ownerRole);
+  let studentEmail = normEmail(rec.studentEmail);
+  let parent1Email = normEmail(rec.parent1Email);
+  let parent2Email = normEmail(rec.parent2Email);
+  if (ownerRole === "student") {
+    studentEmail = rec.ownerEmail;
+  } else {
+    parent1Email = rec.ownerEmail;
+  }
+  return { ownerRole, studentEmail, parent1Email, parent2Email };
 }
 
 async function resolveFamilyForUser(kv, callerEmail) {
@@ -81,24 +105,27 @@ export async function onRequestGet({ request, env }) {
       return json({
         found: false,
         ownerEmail: user.email,
+        ownerRole: "student",
         isOwner: true,
-        role: "owner",
+        role: "Student",
         members: { studentEmail: user.email, parent1Email: "", parent2Email: "" },
         workspace: null
       });
     }
 
+    const m = normalizeRecordMembers(rec);
     const isOwner = rec.ownerEmail === user.email;
-    const role = isOwner ? "owner" : (rec.parent1Email === user.email ? "parent1" : "parent2");
+    const role = resolveRoleLabel({ ...rec, ...m }, user.email);
     return json({
       found: true,
       ownerEmail: rec.ownerEmail,
+      ownerRole: m.ownerRole,
       isOwner,
       role,
       members: {
-        studentEmail: rec.ownerEmail,
-        parent1Email: rec.parent1Email || "",
-        parent2Email: rec.parent2Email || ""
+        studentEmail: m.studentEmail,
+        parent1Email: m.parent1Email,
+        parent2Email: m.parent2Email
       },
       updatedAt: rec.updatedAt || null,
       updatedBy: rec.updatedBy || "",
@@ -130,32 +157,44 @@ export async function onRequestPut({ request, env }) {
     const ownerEmail = existing ? existing.ownerEmail : user.email;
     const isOwner = ownerEmail === user.email;
 
-    let parent1Email = existing ? (existing.parent1Email || "") : "";
-    let parent2Email = existing ? (existing.parent2Email || "") : "";
+    let ownerRole = existing ? normOwnerRole(existing.ownerRole) : "student";
+    let studentEmail = existing ? normEmail(existing.studentEmail) : (ownerRole === "student" ? ownerEmail : "");
+    let parent1Email = existing ? normEmail(existing.parent1Email) : (ownerRole === "parent" ? ownerEmail : "");
+    let parent2Email = existing ? normEmail(existing.parent2Email) : "";
 
-    // Only the owner can add/change Parent 1 & Parent 2 Gmail access
+    // Only the owner can change their own role (Student vs Parent) and manage invited member Gmails
     if (isOwner && body.members && typeof body.members === "object") {
-      const nextP1 = normEmail(body.members.parent1Email);
-      const nextP2 = normEmail(body.members.parent2Email);
+      const oldMembers = new Set([studentEmail, parent1Email, parent2Email].filter(e => e && e !== ownerEmail));
+      ownerRole = normOwnerRole(body.members.ownerRole || ownerRole);
 
-      // Clean up old pointers if removed/changed
-      for (const oldMail of [parent1Email, parent2Email]) {
-        if (oldMail && oldMail !== ownerEmail && oldMail !== nextP1 && oldMail !== nextP2) {
+      let nextStudent = normEmail(body.members.studentEmail);
+      let nextP1 = normEmail(body.members.parent1Email);
+      let nextP2 = normEmail(body.members.parent2Email);
+
+      if (ownerRole === "student") {
+        studentEmail = ownerEmail;
+        parent1Email = nextP1 === ownerEmail ? "" : nextP1;
+        parent2Email = (nextP2 === ownerEmail || nextP2 === parent1Email) ? "" : nextP2;
+      } else {
+        parent1Email = ownerEmail;
+        studentEmail = nextStudent === ownerEmail ? "" : nextStudent;
+        parent2Email = (nextP2 === ownerEmail || nextP2 === studentEmail) ? "" : nextP2;
+      }
+
+      const newMembers = new Set([studentEmail, parent1Email, parent2Email].filter(e => e && e !== ownerEmail));
+
+      // Remove old pointers that are no longer part of this family
+      for (const oldMail of oldMembers) {
+        if (!newMembers.has(oldMail)) {
           const ptr = await env.EDUSWA_KV.get("member:" + oldMail, { type: "json" });
           if (ptr && ptr.ownerEmail === ownerEmail) {
             await env.EDUSWA_KV.delete("member:" + oldMail);
           }
         }
       }
-
-      parent1Email = nextP1 === ownerEmail ? "" : nextP1;
-      parent2Email = nextP2 === ownerEmail || nextP2 === parent1Email ? "" : nextP2;
-
-      if (parent1Email) {
-        await env.EDUSWA_KV.put("member:" + parent1Email, JSON.stringify({ ownerEmail }));
-      }
-      if (parent2Email) {
-        await env.EDUSWA_KV.put("member:" + parent2Email, JSON.stringify({ ownerEmail }));
+      // Write pointers for all active invited members
+      for (const mail of newMembers) {
+        await env.EDUSWA_KV.put("member:" + mail, JSON.stringify({ ownerEmail }));
       }
     }
 
@@ -166,14 +205,17 @@ export async function onRequestPut({ request, env }) {
       ? body.workspace
       : (existing ? existing.workspace : null);
 
-    // Keep Parent emails mirrored inside profile for convenience
     if (nextWorkspace && nextWorkspace.profile) {
+      nextWorkspace.profile.ownerRole = ownerRole;
+      nextWorkspace.profile.studentEmail = studentEmail;
       nextWorkspace.profile.parent1Email = parent1Email;
       nextWorkspace.profile.parent2Email = parent2Email;
     }
 
     const updated = {
       ownerEmail,
+      ownerRole,
+      studentEmail,
       parent1Email,
       parent2Email,
       updatedAt: new Date().toISOString(),
@@ -188,13 +230,10 @@ export async function onRequestPut({ request, env }) {
     return json({
       ok: true,
       ownerEmail,
+      ownerRole,
       isOwner,
-      role: isOwner ? "owner" : (parent1Email === user.email ? "parent1" : "parent2"),
-      members: {
-        studentEmail: ownerEmail,
-        parent1Email,
-        parent2Email
-      },
+      role: resolveRoleLabel(updated, user.email),
+      members: { studentEmail, parent1Email, parent2Email },
       updatedAt: updated.updatedAt,
       updatedBy: updated.updatedBy,
       updatedByEmail: updated.updatedByEmail,
