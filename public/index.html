@@ -10,6 +10,28 @@
   <meta property="og:description" content="Explore Tamil Nadu colleges, universities, entrance dates, and fees. Weekly Sunday refresh." />
   <meta property="og:image" content="https://eduswa.illamdigital.com/assets/eduswa-logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="./config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    (function () {
+      const cfg = window.EDUSWA_CONFIG || {};
+      if (cfg.GA4_MEASUREMENT_ID && cfg.GA4_MEASUREMENT_ID.startsWith("G-")) {
+        const s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(cfg.GA4_MEASUREMENT_ID);
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { dataLayer.push(arguments); };
+        gtag("js", new Date());
+        gtag("config", cfg.GA4_MEASUREMENT_ID);
+      }
+      window.trackEvent = function (name, params) {
+        if (typeof window.gtag === "function") {
+          window.gtag("event", name, params || {});
+        }
+      };
+    })();
+  </script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
@@ -21,9 +43,13 @@
           <p class="text-xs text-slate-500">eduswa.illamdigital.com • Tamil Nadu Full Directory (UG 2027–28 • Freemium)</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <a id="adminGaLink" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold hover:bg-emerald-100">Admin: GA4 Analytics</a>
+        <a id="adminCfLink" href="https://dash.cloudflare.com/c567a9b8e8e197a227712fbb7ed22b35/workers-and-pages" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-700 font-semibold hover:bg-sky-100">Admin: Cloudflare</a>
         <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Guest (Open Access)</span>
-        <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Sign in with Google SSO</button>
+        <div id="googleSignInDiv"></div>
+        <button id="signOutBtn" onclick="signOut()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-800 hover:bg-slate-300">Sign out</button>
+        <button id="fallbackAuthBtn" onclick="showSetupNotice()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Sign in with Google SSO</button>
       </div>
     </div>
   </header>
@@ -117,19 +143,118 @@
     let ALL_COLLEGES = [];
     let filteredCache = [];
     let visibleCount = PAGE_SIZE;
-    let signedIn = false;
+    const USER_STORAGE_KEY = "eduswa_sso_user_v1";
+    let currentUser = null;
 
-    function toggleAuth() {
-      signedIn = !signedIn;
-      document.getElementById("userBadge").textContent = signedIn ? "Google SSO Signed In (Free Tier)" : "Guest (Open Access)";
-      document.getElementById("authBtn").textContent = signedIn ? "Sign out" : "Sign in with Google SSO";
+    function decodeJwtPayload(token) {
+      const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+      return JSON.parse(json);
+    }
+
+    function isAdmin(email) {
+      const list = ((window.EDUSWA_CONFIG || {}).ADMIN_EMAILS || []).map(e => String(e).toLowerCase());
+      return Boolean(email && list.includes(String(email).toLowerCase()));
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById("userBadge");
+      const signOutBtn = document.getElementById("signOutBtn");
+      const gisDiv = document.getElementById("googleSignInDiv");
+      const fallbackBtn = document.getElementById("fallbackAuthBtn");
+      const gaLink = document.getElementById("adminGaLink");
+      const cfLink = document.getElementById("adminCfLink");
+      const hasClientId = Boolean(((window.EDUSWA_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim());
+
+      if (currentUser) {
+        badge.textContent = `${currentUser.name || currentUser.email} (${isAdmin(currentUser.email) ? "Admin" : "Free Tier"})`;
+        signOutBtn.classList.remove("hidden");
+        gisDiv.classList.add("hidden");
+        fallbackBtn.classList.add("hidden");
+        const admin = isAdmin(currentUser.email);
+        gaLink.classList.toggle("hidden", !admin);
+        cfLink.classList.toggle("hidden", !admin);
+      } else {
+        badge.textContent = "Guest (Open Access)";
+        signOutBtn.classList.add("hidden");
+        gaLink.classList.add("hidden");
+        cfLink.classList.add("hidden");
+        gisDiv.classList.toggle("hidden", !hasClientId);
+        fallbackBtn.classList.toggle("hidden", hasClientId);
+      }
+    }
+
+    function handleCredentialResponse(response) {
+      try {
+        const p = decodeJwtPayload(response.credential);
+        currentUser = { name: p.name, email: p.email, picture: p.picture, sub: p.sub, signedInAt: new Date().toISOString() };
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
+        updateAuthUI();
+        window.trackEvent("login", { method: "google_sso", is_admin: isAdmin(currentUser.email) });
+      } catch (e) {
+        console.error("Failed to decode Google credential:", e);
+      }
+    }
+
+    function initGoogleSSO() {
+      try {
+        const saved = localStorage.getItem(USER_STORAGE_KEY);
+        if (saved) currentUser = JSON.parse(saved);
+      } catch (_) {}
+      updateAuthUI();
+
+      const clientId = ((window.EDUSWA_CONFIG || {}).GOOGLE_CLIENT_ID || "").trim();
+      if (!clientId) return;
+
+      const tryInit = () => {
+        if (window.google && google.accounts && google.accounts.id) {
+          google.accounts.id.initialize({
+            client_id: clientId,
+            callback: handleCredentialResponse,
+            auto_select: false
+          });
+          google.accounts.id.renderButton(document.getElementById("googleSignInDiv"), {
+            theme: "outline",
+            size: "medium",
+            text: "signin_with",
+            shape: "pill"
+          });
+          return true;
+        }
+        return false;
+      };
+
+      if (!tryInit()) {
+        let tries = 0;
+        const t = setInterval(() => {
+          tries += 1;
+          if (tryInit() || tries > 20) clearInterval(t);
+        }, 250);
+      }
+    }
+
+    function signOut() {
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+      }
+      currentUser = null;
+      localStorage.removeItem(USER_STORAGE_KEY);
+      updateAuthUI();
+      window.trackEvent("logout", { method: "google_sso" });
+    }
+
+    function showSetupNotice() {
+      window.trackEvent("feature_gate_hit", { feature: "google_sso_setup_pending" });
+      alert("Google SSO setup pending: paste your GOOGLE_CLIENT_ID in public/config.js and redeploy.");
     }
 
     function requireSSO(feature) {
-      if (!signedIn) {
+      if (!currentUser) {
+        window.trackEvent("feature_gate_hit", { feature });
         alert("Please sign in with Google SSO (eduswa.illamdigital.com) to use: " + feature + ".");
         return;
       }
+      window.trackEvent("sso_feature_used", { feature });
       alert(feature + " is unlocked in your Google SSO workspace!");
     }
 
@@ -210,7 +335,7 @@
           ? `₹${(c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0)).toFixed(1)} Lakhs (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"})`
           : "TBD (check official portal)";
         const portalHtml = c.portal
-          ? `<a href="${escapeHtml(c.portal)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:underline">Official Portal →</a>`
+          ? `<a href="${escapeHtml(c.portal)}" target="_blank" rel="noopener noreferrer" onclick='window.trackEvent("portal_click", { college: ${JSON.stringify(c.name)} })' class="text-xs font-semibold text-indigo-600 hover:underline">Official Portal →</a>`
           : `<span class="text-[11px] text-slate-400">Portal pending verification</span>`;
         const prioBadge = c.priority && c.priority < 100
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Priority #${c.priority}</span>`
@@ -271,6 +396,7 @@
       }
     }
 
+    initGoogleSSO();
     init();
   </script>
 </body>
