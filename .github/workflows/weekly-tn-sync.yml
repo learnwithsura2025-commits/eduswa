@@ -1,4 +1,4 @@
-name: Weekly Tamil Nadu Colleges Sync
+name: Weekly Tamil Nadu Colleges & Universities Sync
 
 on:
   schedule:
@@ -21,20 +21,23 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Run Tamil Nadu colleges sync
+      - name: Sync Tamil Nadu directory & TNEA data
         env:
           AISHE_CSV_URL: ${{ vars.AISHE_CSV_URL }}
         run: python scripts/sync_tn_colleges.py
+
+      - name: Check all Tamil Nadu university websites for 2027 dates & fees
+        run: python scripts/sync_tn_universities.py
 
       - name: Commit updated data if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/tn_colleges.json public/data/sync_status.json
+          git add data/university_snapshots.json public/data/tn_colleges.json public/data/sync_status.json public/data/change_alerts.json
           if git diff --cached --quiet; then
-            echo "No changes to college data this week."
+            echo "No changes detected this Sunday."
           else
-            git commit -m "chore(data): weekly Sunday Tamil Nadu colleges sync"
+            git commit -m "chore(data): weekly Sunday TN colleges & universities refresh"
             git push
           fi
 

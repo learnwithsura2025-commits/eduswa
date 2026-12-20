@@ -1,11 +1,14 @@
 {
-  "lastSyncedIST": "20 Dec 2026, 08:57 AM IST",
-  "lastSyncedISO": "2026-12-20T08:57:04.455233+05:30",
+  "lastSyncedIST": "20 Dec 2026, 08:59 AM IST",
+  "lastSyncedISO": "2026-12-20T08:59:47.426142+05:30",
   "schedule": "Every Sunday at 07:30 AM IST",
   "source": "overrides-only",
-  "totalColleges": 384,
+  "totalColleges": 425,
   "csvRowsProcessed": 0,
   "newThisSync": 8,
   "updatedThisSync": 0,
-  "state": "Tamil Nadu"
+  "state": "Tamil Nadu",
+  "universitiesTracked": 56,
+  "universityPortalsLive": 48,
+  "universityChangesThisWeek": 0
 }
