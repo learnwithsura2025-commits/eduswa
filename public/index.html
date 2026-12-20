@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EduSwa Admissions Planner — UG 2027–28</title>
+  <title>EduSwa Admissions Planner — Tamil Nadu (UG 2027–28)</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
@@ -11,7 +11,7 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-xl font-bold text-indigo-700">EduSwa Admissions Planner</h1>
-        <p class="text-xs text-slate-500">eduswa.illamdigital.com • India UG 2027–28 (Freemium Edition)</p>
+        <p class="text-xs text-slate-500">eduswa.illamdigital.com • Tamil Nadu Full Directory (UG 2027–28 • Freemium)</p>
       </div>
       <div class="flex items-center gap-2">
         <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Guest (Open Access)</span>
@@ -20,78 +20,95 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+    <section class="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+      <div>
+        <span class="font-semibold" id="totalCountBadge">Loading colleges…</span>
+        <span class="mx-2 text-indigo-300">|</span>
+        <span id="syncStatusText">Weekly Sunday sync at 07:30 AM IST</span>
+      </div>
+      <span id="matchSummary" class="font-medium text-indigo-700"></span>
+    </section>
+
+    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="lg:col-span-2">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Search College, University or AISHE Code</label>
+          <input id="searchInput" type="text" placeholder="e.g. Anna University, Coimbatore, C-35789…" oninput="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
+        </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">State</label>
-          <select id="filterState" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All States</option>
-            <option value="Tamil Nadu">Tamil Nadu</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Karnataka">Karnataka</option>
-            <option value="Maharashtra">Maharashtra</option>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">District</label>
+          <select id="filterDistrict" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All Districts</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Discipline</label>
-          <select id="filterDiscipline" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+          <select id="filterDiscipline" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
             <option value="All">All Disciplines</option>
-            <option value="Engineering">Engineering</option>
-            <option value="Medical">Medical</option>
-            <option value="Arts & Science">Arts & Science</option>
-            <option value="Commerce">Commerce</option>
-            <option value="Architecture">Architecture</option>
-            <option value="Design">Design</option>
-            <option value="Law">Law</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Board / Exam Route</label>
-          <select id="filterBoard" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All Routes</option>
-            <option value="CBSE">CBSE</option>
-            <option value="State Board">State Board</option>
-            <option value="ICSE">ICSE</option>
-            <option value="National Exam">National Exam</option>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Management</label>
+          <select id="filterManagement" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All Types</option>
           </select>
         </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Affiliating University</label>
+          <select id="filterUniversity" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All Universities</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Stay Mode</label>
-          <select id="stayMode" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+          <select id="stayMode" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
             <option value="day">Day Scholar</option>
             <option value="hostel">Hostel / Boarding</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Max Annual Budget (₹ Lakhs)</label>
-          <input id="maxBudget" type="number" value="10" min="1" max="50" oninput="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
+          <input id="maxBudget" type="number" value="20" min="1" max="100" oninput="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div class="flex items-end pb-1.5">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input id="includeTbdFees" type="checkbox" checked onchange="resetAndRender()" class="rounded border-slate-300" />
+            Include colleges with fees TBD
+          </label>
+        </div>
+        <div class="flex items-end justify-end pb-1">
+          <button onclick="resetFilters()" class="text-xs font-semibold text-slate-600 hover:text-indigo-700 underline">Reset all filters</button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
         <div class="flex flex-wrap gap-2">
           <button onclick="requireSSO('Save Filter Preset')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50">Save Filter Preset (Free: 3 max)</button>
           <button onclick="requireSSO('Add Reminder')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50">Add Reminder (Free: 5 max)</button>
           <button onclick="requireSSO('Selected Calendar')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50">Selected Calendar</button>
         </div>
-        <span class="text-[11px] text-slate-500">Weekly Sync: Official portals & NTA • UG 2027–28</span>
+        <span class="text-[11px] text-slate-500">Source: AISHE Directory + Verified Official Portals</span>
       </div>
     </section>
 
     <section id="collegeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+    <div id="loadMoreWrap" class="text-center hidden">
+      <button onclick="loadMore()" class="px-5 py-2 text-sm font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm">
+        Load More Colleges
+      </button>
+    </div>
   </main>
 
   <script>
-    const COLLEGES = [
-      { name: "IIT Madras", state: "Tamil Nadu", discipline: "Engineering", route: "National Exam", applyBy: "3 Feb 2027 (JEE Main S2)", exam: "20-28 Jan & 2-7 Apr; Adv 23 May 2027", academicL: 2.3, hostelL: 1.0, portal: "https://jeemain.nta.nic.in/" },
-      { name: "Shiv Nadar Chennai", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "28 Mar-19 Apr 2027", exam: "10, 17, 22, 29 Apr; 2 May 2027", academicL: 3.5, hostelL: 1.8, portal: "https://snuchennaiadmissions.com/" },
-      { name: "Crescent Institute", state: "Tamil Nadu", discipline: "Engineering", route: "State Board", applyBy: "Not announced", exam: "Expected Apr 2027", academicL: 2.0, hostelL: 1.2, portal: "#" },
-      { name: "Hindustan (HITS)", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "2027 date not confirmed", exam: "2027 date not confirmed", academicL: 2.1, hostelL: 1.1, portal: "#" },
-      { name: "Sai University", state: "Tamil Nadu", discipline: "Arts & Science", route: "CBSE", applyBy: "Not announced", exam: "To be confirmed", academicL: 4.0, hostelL: 1.6, portal: "#" },
-      { name: "AMET University", state: "Tamil Nadu", discipline: "Engineering", route: "State Board", applyBy: "Not announced", exam: "2027 schedule to be confirmed", academicL: 2.2, hostelL: 1.3, portal: "#" },
-      { name: "Sathyabama University", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "24 Apr 2027", exam: "SAEEE Apr 2027 (confirm)", academicL: 2.5, hostelL: 1.2, portal: "#" }
-    ];
-
+    const PAGE_SIZE = 60;
+    let ALL_COLLEGES = [];
+    let filteredCache = [];
+    let visibleCount = PAGE_SIZE;
     let signedIn = false;
 
     function toggleAuth() {
@@ -108,48 +125,145 @@
       alert(feature + " is unlocked in your Google SSO workspace!");
     }
 
-    function render() {
-      const st = document.getElementById("filterState").value;
-      const dis = document.getElementById("filterDiscipline").value;
-      const brd = document.getElementById("filterBoard").value;
-      const stay = document.getElementById("stayMode").value;
-      const maxB = parseFloat(document.getElementById("maxBudget").value) || 99;
+    function populateSelect(id, values, allLabel) {
+      const el = document.getElementById(id);
+      const unique = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      el.innerHTML = `<option value="All">${allLabel}</option>` + unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+    }
 
-      const filtered = COLLEGES.filter(c => {
-        const total = c.academicL + (stay === "hostel" ? c.hostelL : 0);
-        return (st === "All" || c.state === st)
-          && (dis === "All" || c.discipline === dis)
-          && (brd === "All" || c.route === brd)
-          && total <= maxB;
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function resetFilters() {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("filterDistrict").value = "All";
+      document.getElementById("filterDiscipline").value = "All";
+      document.getElementById("filterManagement").value = "All";
+      document.getElementById("filterUniversity").value = "All";
+      document.getElementById("stayMode").value = "day";
+      document.getElementById("maxBudget").value = "20";
+      document.getElementById("includeTbdFees").checked = true;
+      resetAndRender();
+    }
+
+    function resetAndRender() {
+      visibleCount = PAGE_SIZE;
+      render();
+    }
+
+    function loadMore() {
+      visibleCount += PAGE_SIZE;
+      renderCards();
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const dist = document.getElementById("filterDistrict").value;
+      const dis = document.getElementById("filterDiscipline").value;
+      const mgmt = document.getElementById("filterManagement").value;
+      const univ = document.getElementById("filterUniversity").value;
+      const stay = document.getElementById("stayMode").value;
+      const maxB = parseFloat(document.getElementById("maxBudget").value) || 999;
+      const includeTbd = document.getElementById("includeTbdFees").checked;
+
+      filteredCache = ALL_COLLEGES.filter(c => {
+        if (dist !== "All" && c.district !== dist) return false;
+        if (dis !== "All" && c.discipline !== dis) return false;
+        if (mgmt !== "All" && c.management !== mgmt) return false;
+        if (univ !== "All" && c.university !== univ) return false;
+
+        const hasFee = typeof c.academicL === "number";
+        if (!hasFee && !includeTbd) return false;
+        if (hasFee) {
+          const total = c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0);
+          if (total > maxB) return false;
+        }
+
+        if (q) {
+          const hay = `${c.name} ${c.aisheCode} ${c.district} ${c.university} ${c.discipline}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
       });
 
+      document.getElementById("matchSummary").textContent = `Showing ${Math.min(visibleCount, filteredCache.length)} of ${filteredCache.length} matching colleges`;
+      renderCards();
+    }
+
+    function renderCards() {
+      const stay = document.getElementById("stayMode").value;
+      const slice = filteredCache.slice(0, visibleCount);
       const el = document.getElementById("collegeList");
-      el.innerHTML = filtered.map(c => {
-        const total = (c.academicL + (stay === "hostel" ? c.hostelL : 0)).toFixed(1);
+
+      el.innerHTML = slice.map(c => {
+        const hasFee = typeof c.academicL === "number";
+        const costText = hasFee
+          ? `₹${(c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0)).toFixed(1)} Lakhs (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"})`
+          : "TBD (check official portal)";
+        const portalHtml = c.portal
+          ? `<a href="${escapeHtml(c.portal)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-600 hover:underline">Official Portal →</a>`
+          : `<span class="text-[11px] text-slate-400">Portal pending verification</span>`;
+        const prioBadge = c.priority && c.priority < 100
+          ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Priority #${c.priority}</span>`
+          : "";
+
         return `
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <h2 class="font-bold text-slate-900">${c.name}</h2>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">${c.discipline}</span>
+                <h2 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(c.name)}</h2>
+                <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(c.discipline)}</span>
               </div>
-              <p class="text-xs text-slate-500 mt-0.5">${c.state} • ${c.route}</p>
+              <p class="text-[11px] text-slate-500 mt-1">
+                ${escapeHtml(c.district)} • ${escapeHtml(c.management)} ${prioBadge ? "• " + prioBadge : ""}
+              </p>
+              ${c.university ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate" title="${escapeHtml(c.university)}">${escapeHtml(c.university)}</p>` : ""}
               <div class="mt-3 space-y-1 text-xs text-slate-700">
-                <div><span class="font-semibold">Apply by:</span> ${c.applyBy}</div>
-                <div><span class="font-semibold">Exam:</span> ${c.exam}</div>
-                <div><span class="font-semibold">Est. Annual Cost:</span> ₹${total} Lakhs (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"})</div>
+                <div><span class="font-semibold">AISHE:</span> ${escapeHtml(c.aisheCode || "—")}${c.yearEstablished ? ` • Est. ${escapeHtml(c.yearEstablished)}` : ""}</div>
+                <div><span class="font-semibold">Apply by:</span> ${escapeHtml(c.applyBy)}</div>
+                <div><span class="font-semibold">Exam:</span> ${escapeHtml(c.exam)}</div>
+                <div><span class="font-semibold">Est. Annual Cost:</span> ${costText}</div>
               </div>
             </div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-              <a href="${c.portal}" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">Apply / Portal →</a>
-              <button onclick="requireSSO('Bookmark / Reminder for ${c.name}')" class="text-xs font-medium text-amber-700 hover:underline">+ Reminder</button>
+              ${portalHtml}
+              <button onclick='requireSSO(${JSON.stringify("Bookmark / Reminder for " + c.name)})' class="text-xs font-medium text-amber-700 hover:underline">+ Reminder</button>
             </div>
           </div>
         `;
       }).join("") || `<p class="text-sm text-slate-500 col-span-full">No colleges match the current filters.</p>`;
+
+      document.getElementById("matchSummary").textContent = `Showing ${slice.length} of ${filteredCache.length} matching colleges`;
+      document.getElementById("loadMoreWrap").classList.toggle("hidden", filteredCache.length <= visibleCount);
     }
 
-    render();
+    async function init() {
+      try {
+        const [colRes, statusRes] = await Promise.all([
+          fetch("./data/tn_colleges.json"),
+          fetch("./data/sync_status.json")
+        ]);
+        ALL_COLLEGES = await colRes.json();
+        const status = statusRes.ok ? await statusRes.json() : null;
+
+        document.getElementById("totalCountBadge").textContent = `${ALL_COLLEGES.length.toLocaleString()} Tamil Nadu Colleges`;
+        if (status) {
+          document.getElementById("syncStatusText").textContent = `Last synced: ${status.lastSyncedIST} • Auto-refreshes ${status.schedule} (+${status.newThisSync} new, ${status.updatedThisSync} updated)`;
+        }
+
+        populateSelect("filterDistrict", ALL_COLLEGES.map(c => c.district), "All Districts");
+        populateSelect("filterDiscipline", ALL_COLLEGES.map(c => c.discipline), "All Disciplines");
+        populateSelect("filterManagement", ALL_COLLEGES.map(c => c.management), "All Types");
+        populateSelect("filterUniversity", ALL_COLLEGES.map(c => c.university), "All Universities");
+        render();
+      } catch (err) {
+        document.getElementById("totalCountBadge").textContent = "Failed to load college directory";
+        console.error(err);
+      }
+    }
+
+    init();
   </script>
 </body>
 </html>

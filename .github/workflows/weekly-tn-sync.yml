@@ -1,0 +1,46 @@
+name: Weekly Tamil Nadu Colleges Sync
+
+on:
+  schedule:
+    # Every Sunday at 02:00 UTC (07:30 AM IST)
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Tamil Nadu colleges sync
+        env:
+          AISHE_CSV_URL: ${{ vars.AISHE_CSV_URL }}
+        run: python scripts/sync_tn_colleges.py
+
+      - name: Commit updated data if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/tn_colleges.json public/data/sync_status.json
+          if git diff --cached --quiet; then
+            echo "No changes to college data this week."
+          else
+            git commit -m "chore(data): weekly Sunday Tamil Nadu colleges sync"
+            git push
+          fi
+
+      - name: Deploy to Cloudflare Workers (when API token secret is set)
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
