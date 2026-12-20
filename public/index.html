@@ -87,7 +87,7 @@
         My Applications <span id="navAppCount" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-[#2E2B7A]">0</span>
       </button>
       <button role="tab" aria-selected="false" data-tab="calendar" onclick="switchTab('calendar')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
-        Calendar &amp; Clashes <span id="navClashBadge" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+        My Calendar <span id="navClashBadge" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
       </button>
       <button role="tab" aria-selected="false" data-tab="reminders" onclick="switchTab('reminders')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
         Reminders <span id="navRemCount" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
@@ -230,36 +230,91 @@
       </div>
     </section>
 
-    <!-- TAB 3: CALENDAR & CLASHES -->
+    <!-- TAB 3: MY CALENDAR -->
     <section id="tab-calendar" class="hidden space-y-4">
+      <!-- KPI Strip -->
+      <div id="calKpiRow" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <!-- Clash Alert Box -->
       <div id="clashAlertBox" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-1.5"></div>
+
+      <!-- Urgent Action Banner: Last Date Approaching & Still Not Applied -->
+      <div id="urgentNotAppliedBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2"></div>
 
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-[#2E2B7A]">Admissions Calendar &amp; Clash Detector</h2>
-            <p class="text-xs text-slate-500">Auto-extracted deadlines and exam windows from your tracked colleges, plus automatic overlap checks.</p>
+            <h2 class="text-base font-bold text-[#2E2B7A]">My Calendar</h2>
+            <p class="text-xs text-slate-500">Track applied vs. not-applied deadlines, upcoming exam dates &amp; overlapping slots in one view.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="openAddEventModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50">+ Add Custom Date</button>
-            <button onclick="exportCalendarIcs()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Download .ICS Calendar</button>
+            <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs font-semibold">
+              <button id="calViewGridBtn" onclick="setCalendarView('grid')" class="px-3 py-1.5 bg-[#4C4AE6] text-white">Month Grid</button>
+              <button id="calViewListBtn" onclick="setCalendarView('list')" class="px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50">Timeline</button>
+            </div>
+            <button onclick="openAddEventModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50">+ Add Date</button>
+            <button onclick="exportCalendarIcs()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009966] text-white hover:bg-emerald-700">Export .ICS</button>
           </div>
         </div>
-        <div id="calendarTimeline" class="space-y-4"></div>
+
+        <!-- Quick Filters + Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div id="calFilterPills" class="flex flex-wrap items-center gap-1.5">
+            <button data-cf="all" onclick="setCalendarFilter('all')" class="cal-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#2E2B7A] text-white">All</button>
+            <button data-cf="not_applied" onclick="setCalendarFilter('not_applied')" class="cal-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100">Not Applied Deadlines</button>
+            <button data-cf="applied_exams" onclick="setCalendarFilter('applied_exams')" class="cal-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-100">Applied &amp; Exams</button>
+            <button data-cf="overdue" onclick="setCalendarFilter('overdue')" class="cal-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100">Overdue</button>
+            <button data-cf="clashes" onclick="setCalendarFilter('clashes')" class="cal-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200">Clashes Only</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-[10px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#F29C0B]"></span>Last Date (Not Applied)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#009966]"></span>Applied</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#4C4AE6]"></span>Exam (Applied)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Exam (Not Applied)</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Overdue / Clash</span>
+          </div>
+        </div>
+
+        <!-- Month Grid View -->
+        <div id="calGridContainer" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <button onclick="shiftCalendarMonth(-1)" class="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50">&larr; Prev</button>
+            <div class="flex items-center gap-2">
+              <h3 id="calMonthLabel" class="text-sm font-extrabold text-[#2E2B7A]"></h3>
+              <button onclick="jumpToNextEventMonth()" class="text-[11px] font-semibold text-[#4C4AE6] hover:underline">Next event</button>
+            </div>
+            <button onclick="shiftCalendarMonth(1)" class="px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-50">Next &rarr;</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate-500">
+            <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+          </div>
+          <div id="calMonthGrid" class="grid grid-cols-7 gap-1"></div>
+          <div id="calSelectedDayPanel" class="hidden border border-indigo-100 bg-indigo-50/40 rounded-xl p-3.5 space-y-2"></div>
+        </div>
+
+        <!-- Timeline View -->
+        <div id="calendarTimeline" class="hidden space-y-4"></div>
       </div>
     </section>
 
     <!-- TAB 4: REMINDERS -->
     <section id="tab-reminders" class="hidden space-y-4">
+      <div id="remKpiRow" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-[#2E2B7A]">Reminders &amp; Action List</h2>
-            <p class="text-xs text-slate-500">Stay ahead of application cutoffs, admit cards, and fee payments. <span id="remQuotaLabel" class="font-semibold text-amber-700"></span></p>
+            <p class="text-xs text-slate-500">Clearly separated into <strong>Wishlist (Not Applied)</strong> vs. <strong>Applied Status</strong> reminders. <span id="remQuotaLabel" class="font-semibold text-amber-700"></span></p>
           </div>
           <button onclick="openReminderModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#F29C0B] text-white hover:bg-amber-600">+ Add Reminder</button>
         </div>
-        <div id="remindersList" class="space-y-2.5"></div>
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+          <button data-rf="all" onclick="setReminderFilter('all')" class="rem-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#2E2B7A] text-white ring-2 ring-[#4C4AE6]">All</button>
+          <button data-rf="wishlist" onclick="setReminderFilter('wishlist')" class="rem-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100">Wishlist / Not Applied</button>
+          <button data-rf="applied" onclick="setReminderFilter('applied')" class="rem-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-100">Applied Status</button>
+          <button data-rf="general" onclick="setReminderFilter('general')" class="rem-fp text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200">General</button>
+        </div>
+        <div id="remindersList" class="space-y-4"></div>
       </div>
     </section>
 
@@ -441,6 +496,14 @@
         <div>
           <label class="block font-semibold text-slate-600 mb-1">College (Optional)</label>
           <input id="rmCollege" type="text" placeholder="e.g. VIT Vellore" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Reminder Type</label>
+          <select id="rmCategory" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option value="wishlist">Wishlist / Not Applied (Before Deadline)</option>
+            <option value="applied">Applied Status (Admit Card, Exam, Counselling)</option>
+            <option value="general">General / Family Note</option>
+          </select>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -1152,6 +1215,7 @@
       saveWorkspace();
       closeModal("appModal");
       renderApplications();
+      renderCalendar();
       renderCards();
       renderBudget();
       toast("Application details saved.", "success");
@@ -1182,12 +1246,44 @@
       window.trackEvent("export_csv", { count: workspace.applications.length });
     }
 
-    // ---- Tab 3: Calendar & Clash Detection ----
+    // ---- Tab 3: My Calendar & Clash Detection ----
+    const APPLIED_STATUSES = new Set(["Applied", "Admit Card", "Exam Done", "Offer / Counselling", "Joined"]);
+    let calView = "grid";
+    let calFilter = "all";
+    let calYear = 2027;
+    let calMonth = 3; // April 2027 default or auto-jumped to earliest upcoming event
+    let calSelectedDayIso = null;
+    let calAutoJumped = false;
+
+    function isAppApplied(status) { return APPLIED_STATUSES.has(status); }
+
+    function startOfToday() {
+      const n = new Date();
+      return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    }
+
+    function daysFromToday(d) {
+      return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - startOfToday()) / 86400000);
+    }
+
+    function countdownBadge(d, isDone) {
+      if (isDone) return { text: "Done / Applied", cls: "bg-emerald-50 text-[#009966] border-emerald-200" };
+      const diff = daysFromToday(d);
+      if (diff < 0) return { text: `${Math.abs(diff)}d overdue`, cls: "bg-rose-100 text-rose-700 border-rose-200 font-bold" };
+      if (diff === 0) return { text: "Due today!", cls: "bg-rose-600 text-white border-rose-600 font-bold" };
+      if (diff <= 7) return { text: `In ${diff}d • Closing soon`, cls: "bg-amber-500 text-white border-amber-500 font-bold" };
+      if (diff <= 30) return { text: `In ${diff} days`, cls: "bg-amber-100 text-amber-900 border-amber-200" };
+      return { text: `In ${diff} days`, cls: "bg-slate-100 text-slate-600 border-slate-200" };
+    }
+
+    function isoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     function parseDateRanges(text) {
       if (!text || /tbd|unannounced|not announced/i.test(text)) return [];
       const results = [];
       const s = String(text).replace(/[–—]/g, "-");
-      // Cross-month range e.g. 27 Apr - 2 May 2027 or 15 Apr - 7 May 2027
       const crossRe = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*-\s*(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
       let m;
       while ((m = crossRe.exec(s)) !== null) {
@@ -1198,13 +1294,11 @@
         });
       }
       if (results.length) return results;
-      // Same-month range e.g. 17-18 Apr 2027
       const sameRe = /(\d{1,2})\s*-\s*(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
       while ((m = sameRe.exec(s)) !== null) {
         const y = Number(m[4]), mo = MONTHS[m[3].toLowerCase().slice(0, 3)];
         results.push({ start: new Date(y, mo, Number(m[1])), end: new Date(y, mo, Number(m[2])) });
       }
-      // Single dates e.g. 31 Mar 2027
       const singleRe = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
       while ((m = singleRe.exec(s)) !== null) {
         const d = new Date(Number(m[3]), MONTHS[m[2].toLowerCase().slice(0, 3)], Number(m[1]));
@@ -1220,50 +1314,303 @@
     function computeCalendarEvents() {
       const events = [];
       workspace.applications.filter(a => a.status !== "Dropped").forEach(a => {
-        parseDateRanges(a.applyBy).forEach(r => events.push({ title: `${a.name} — Application Deadline`, college: a.name, type: "deadline", start: r.start, end: r.end }));
-        parseDateRanges(a.exam).forEach(r => events.push({ title: `${a.name} — Exam`, college: a.name, type: "exam", start: r.start, end: r.end }));
+        const applied = isAppApplied(a.status);
+        // Applied submission record on the calendar
+        if (applied && a.appliedDate) {
+          const ad = new Date(a.appliedDate + "T00:00:00");
+          if (!isNaN(ad)) {
+            events.push({
+              title: `${a.name} — Applied`,
+              college: a.name,
+              appId: a.id,
+              appStatus: a.status,
+              applied: true,
+              type: "applied",
+              start: ad,
+              end: ad
+            });
+          }
+        }
+        // Application last date (still not applied = action needed!)
+        parseDateRanges(a.applyBy).forEach(r => {
+          events.push({
+            title: applied ? `${a.name} — Deadline (Applied)` : `${a.name} — Last Date (Not Applied)`,
+            college: a.name,
+            appId: a.id,
+            appStatus: a.status,
+            applied,
+            type: "deadline",
+            start: r.start,
+            end: r.end,
+            overdue: !applied && daysFromToday(r.end) < 0
+          });
+        });
+        // Exam window
+        parseDateRanges(a.exam).forEach(r => {
+          events.push({
+            title: applied ? `${a.name} — Exam` : `${a.name} — Exam (Apply First)`,
+            college: a.name,
+            appId: a.id,
+            appStatus: a.status,
+            applied,
+            type: "exam",
+            start: r.start,
+            end: r.end
+          });
+        });
       });
+
       workspace.customEvents.forEach(e => {
         const sd = new Date(e.startDate + "T00:00:00");
         const ed = e.endDate ? new Date(e.endDate + "T00:00:00") : sd;
-        events.push({ title: e.title, college: "Custom", type: e.type || "visit", start: sd, end: ed, customId: e.id });
+        events.push({ title: e.title, college: "Custom", applied: false, type: e.type || "visit", start: sd, end: ed, customId: e.id });
       });
+
       events.sort((a, b) => a.start - b.start);
 
       const examEvents = events.filter(e => e.type === "exam");
       const clashes = [];
+      const clashSet = new Set();
       for (let i = 0; i < examEvents.length; i++) {
         for (let j = i + 1; j < examEvents.length; j++) {
           if (examEvents[i].college === examEvents[j].college) continue;
           if (examEvents[i].start <= examEvents[j].end && examEvents[j].start <= examEvents[i].end) {
             clashes.push({ a: examEvents[i], b: examEvents[j] });
+            clashSet.add(examEvents[i]);
+            clashSet.add(examEvents[j]);
           }
         }
       }
+      events.forEach(ev => { ev.isClash = clashSet.has(ev); });
       return { events, clashes };
+    }
+
+    function filterCalendarEvents(events) {
+      if (calFilter === "not_applied") return events.filter(e => e.type === "deadline" && !e.applied);
+      if (calFilter === "applied_exams") return events.filter(e => e.type === "applied" || e.type === "exam");
+      if (calFilter === "overdue") return events.filter(e => e.overdue);
+      if (calFilter === "clashes") return events.filter(e => e.isClash);
+      return events;
+    }
+
+    function setCalendarView(view) {
+      calView = view;
+      document.getElementById("calViewGridBtn").className = view === "grid" ? "px-3 py-1.5 bg-[#4C4AE6] text-white" : "px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50";
+      document.getElementById("calViewListBtn").className = view === "list" ? "px-3 py-1.5 bg-[#4C4AE6] text-white" : "px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50";
+      document.getElementById("calGridContainer").classList.toggle("hidden", view !== "grid");
+      document.getElementById("calendarTimeline").classList.toggle("hidden", view !== "list");
+      renderCalendar();
+    }
+
+    function setCalendarFilter(f) {
+      calFilter = f;
+      document.querySelectorAll(".cal-fp").forEach(btn => {
+        const active = btn.dataset.cf === f;
+        btn.classList.toggle("ring-2", active);
+        btn.classList.toggle("ring-[#4C4AE6]", active);
+      });
+      renderCalendar();
+    }
+
+    function shiftCalendarMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+      if (calMonth > 11) { calMonth = 0; calYear += 1; }
+      calSelectedDayIso = null;
+      renderCalendar();
+    }
+
+    function jumpToNextEventMonth() {
+      const { events } = computeCalendarEvents();
+      const filtered = filterCalendarEvents(events);
+      const today = startOfToday();
+      const next = filtered.find(e => e.end >= today) || filtered[0];
+      if (!next) { toast("No matching calendar events yet.", "info"); return; }
+      calYear = next.start.getFullYear();
+      calMonth = next.start.getMonth();
+      calSelectedDayIso = isoDate(next.start);
+      renderCalendar();
+    }
+
+    function eventStyle(ev) {
+      if (ev.overdue) return { dot: "bg-rose-600", chip: "bg-rose-100 text-rose-800 border-rose-200", row: "border-l-4 border-l-rose-600 bg-rose-50/50", label: "OVERDUE • NOT APPLIED" };
+      if (ev.type === "applied") return { dot: "bg-[#009966]", chip: "bg-emerald-50 text-[#009966] border-emerald-200", row: "border-l-4 border-l-[#009966] bg-emerald-50/40", label: "APPLIED" };
+      if (ev.type === "deadline") {
+        if (ev.applied) return { dot: "bg-[#009966]", chip: "bg-emerald-50 text-[#009966] border-emerald-200", row: "border-l-4 border-l-[#009966] bg-emerald-50/30", label: "DEADLINE • APPLIED" };
+        return { dot: "bg-[#F29C0B]", chip: "bg-amber-100 text-amber-900 border-amber-200", row: "border-l-4 border-l-[#F29C0B] bg-amber-50/50", label: "NOT APPLIED — ACTION NEEDED" };
+      }
+      if (ev.type === "exam") {
+        if (ev.applied) return { dot: "bg-[#4C4AE6]", chip: "bg-indigo-100 text-[#2E2B7A] border-indigo-200", row: "border-l-4 border-l-[#4C4AE6] bg-indigo-50/40", label: ev.isClash ? "EXAM • CLASH!" : "UPCOMING EXAM (APPLIED)" };
+        return { dot: "bg-slate-400", chip: "bg-slate-100 text-slate-700 border-slate-300 border-dashed", row: "border-l-4 border-l-slate-400 bg-slate-50", label: ev.isClash ? "EXAM (NOT APPLIED) • CLASH!" : "EXAM (APPLY FIRST)" };
+      }
+      return { dot: "bg-[#009966]", chip: "bg-teal-50 text-teal-800 border-teal-200", row: "border-l-4 border-l-teal-500 bg-teal-50/40", label: "CUSTOM" };
+    }
+
+    function selectCalendarDay(iso) {
+      calSelectedDayIso = iso;
+      renderCalendar();
+    }
+
+    function renderEventCardHtml(ev) {
+      const st = eventStyle(ev);
+      const dateStr = ev.start.getTime() === ev.end.getTime() ? fmtShort(ev.start) : `${fmtShort(ev.start)} – ${fmtShort(ev.end)}`;
+      const cd = countdownBadge(ev.type === "deadline" ? ev.end : ev.start, ev.type === "applied" || (ev.type === "deadline" && ev.applied));
+      const editBtn = ev.appId
+        ? `<button onclick='openApplicationModal(${JSON.stringify(ev.appId)})' class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">${ev.applied ? "Edit" : "Mark Applied"}</button>`
+        : "";
+      const remBtn = ev.college && ev.college !== "Custom"
+        ? `<button onclick='openReminderModal(${JSON.stringify(ev.college)}, ${JSON.stringify(ev.title)})' class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-amber-200 text-amber-800 bg-white hover:bg-amber-50">+ Remind</button>`
+        : "";
+      const delBtn = ev.customId
+        ? `<button onclick='deleteCustomEvent(${JSON.stringify(ev.customId)})' class="text-xs text-slate-400 hover:text-rose-600 font-bold px-1">&times;</button>`
+        : "";
+      return `
+        <div class="rounded-lg border border-slate-200 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 ${st.row}">
+          <div class="min-w-0 space-y-0.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded border ${st.chip}">${st.label}</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${cd.cls}">${cd.text}</span>
+            </div>
+            <p class="text-xs font-bold text-slate-900">${escapeHtml(ev.title)}</p>
+            <p class="text-[11px] text-slate-600">${dateStr}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">${remBtn}${editBtn}${delBtn}</div>
+        </div>
+      `;
     }
 
     function renderCalendar() {
       const { events, clashes } = computeCalendarEvents();
+      const filtered = filterCalendarEvents(events);
+
+      if (!calAutoJumped && events.length) {
+        const today = startOfToday();
+        const next = events.find(e => e.end >= today && e.type !== "applied") || events[0];
+        if (next) { calYear = next.start.getFullYear(); calMonth = next.start.getMonth(); }
+        calAutoJumped = true;
+      }
+
+      // KPI Strip
+      const notAppliedDeadlines = events.filter(e => e.type === "deadline" && !e.applied && !e.overdue);
+      const overdueDeadlines = events.filter(e => e.overdue);
+      const appliedUpcomingExams = events.filter(e => e.type === "exam" && e.applied && daysFromToday(e.end) >= 0);
+      const appliedTotal = workspace.applications.filter(a => isAppApplied(a.status)).length;
+      document.getElementById("calKpiRow").innerHTML = `
+        <div class="bg-white border border-amber-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-amber-800">Still Not Applied</p>
+          <p class="text-xl font-extrabold text-[#F29C0B] mt-0.5">${notAppliedDeadlines.length}</p>
+          <p class="text-[10px] text-slate-500">upcoming deadlines</p>
+        </div>
+        <div class="bg-white border border-rose-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-rose-700">Overdue Deadlines</p>
+          <p class="text-xl font-extrabold ${overdueDeadlines.length ? "text-rose-600" : "text-slate-700"} mt-0.5">${overdueDeadlines.length}</p>
+          <p class="text-[10px] text-slate-500">still marked not applied</p>
+        </div>
+        <div class="bg-white border border-indigo-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-[#2E2B7A]">Upcoming Exams (Applied)</p>
+          <p class="text-xl font-extrabold text-[#4C4AE6] mt-0.5">${appliedUpcomingExams.length}</p>
+          <p class="text-[10px] text-slate-500">${appliedTotal} colleges applied</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">Exam Overlaps</p>
+          <p class="text-xl font-extrabold ${clashes.length ? "text-rose-600" : "text-[#009966]"} mt-0.5">${clashes.length}</p>
+          <p class="text-[10px] text-slate-500">${clashes.length ? "check slot booking" : "no clashes detected"}</p>
+        </div>
+      `;
+
+      // Clash alert box
       const box = document.getElementById("clashAlertBox");
       if (clashes.length) {
         box.classList.remove("hidden");
         box.innerHTML = `<div class="text-sm font-bold text-rose-800">⚠️ ${clashes.length} Exam Window Overlap${clashes.length > 1 ? "s" : ""} Detected</div>` +
-          clashes.map(cl => `<p class="text-xs text-rose-700">• <strong>${escapeHtml(cl.a.college)}</strong> (${fmtShort(cl.a.start)} – ${fmtShort(cl.a.end)}) overlaps with <strong>${escapeHtml(cl.b.college)}</strong> (${fmtShort(cl.b.start)} – ${fmtShort(cl.b.end)}). Choose non-clashing slots during slot booking!</p>`).join("");
+          clashes.map(cl => `<p class="text-xs text-rose-700">• <strong>${escapeHtml(cl.a.college)}</strong> (${fmtShort(cl.a.start)} – ${fmtShort(cl.a.end)}) overlaps with <strong>${escapeHtml(cl.b.college)}</strong> (${fmtShort(cl.b.start)} – ${fmtShort(cl.b.end)}).</p>`).join("");
       } else {
         box.classList.add("hidden");
       }
 
+      // Urgent Not-Applied Banner
+      const urgentBox = document.getElementById("urgentNotAppliedBox");
+      const urgentItems = [...overdueDeadlines, ...notAppliedDeadlines].slice(0, 3);
+      if (urgentItems.length) {
+        urgentBox.classList.remove("hidden");
+        urgentBox.innerHTML = `<div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-900">Action Needed — Application Last Dates (Still Not Applied)</span>
+            <button onclick="setCalendarFilter('not_applied')" class="text-[11px] font-semibold text-amber-800 underline">Show all</button>
+          </div>` +
+          urgentItems.map(ev => {
+            const cd = countdownBadge(ev.end, false);
+            return `<div class="flex flex-wrap items-center justify-between gap-2 bg-white/80 border border-amber-200 rounded-lg px-3 py-1.5 text-xs">
+              <span><strong>${escapeHtml(ev.college)}</strong> — last date <strong>${fmtShort(ev.end)}</strong> <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded border ${cd.cls}">${cd.text}</span></span>
+              <button onclick='openApplicationModal(${JSON.stringify(ev.appId)})' class="text-[11px] font-semibold px-2.5 py-0.5 rounded bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Mark Applied</button>
+            </div>`;
+          }).join("");
+      } else {
+        urgentBox.classList.add("hidden");
+      }
+
+      // Month Grid
+      const monthName = new Date(calYear, calMonth, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+      document.getElementById("calMonthLabel").textContent = monthName;
+      const firstDay = new Date(calYear, calMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0..Sun=6
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayIso = isoDate(startOfToday());
+
+      const dayMap = {};
+      filtered.forEach(ev => {
+        const cur = new Date(Math.max(ev.start, new Date(calYear, calMonth, 1)));
+        const end = new Date(Math.min(ev.end, new Date(calYear, calMonth, daysInMonth)));
+        if (cur > end) return;
+        for (let d = new Date(cur); d <= end; d.setDate(d.getDate() + 1)) {
+          const k = isoDate(d);
+          (dayMap[k] = dayMap[k] || []).push(ev);
+        }
+      });
+
+      const cells = [];
+      for (let i = 0; i < startOffset; i++) cells.push(`<div class="h-16 sm:h-20 rounded-lg bg-slate-50/60"></div>`);
+      for (let day = 1; day <= daysInMonth; day++) {
+        const k = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const items = dayMap[k] || [];
+        const hasClash = items.filter(x => x.type === "exam").length >= 2;
+        const isToday = k === todayIso;
+        const isSel = k === calSelectedDayIso;
+        const borderCls = isSel ? "border-[#4C4AE6] ring-2 ring-indigo-200 bg-indigo-50/40" : hasClash ? "border-rose-400 bg-rose-50/50" : isToday ? "border-[#F29C0B] bg-amber-50/30" : "border-slate-200 bg-white hover:border-indigo-200";
+        const dotsHtml = items.slice(0, 3).map(ev => {
+          const st = eventStyle(ev);
+          const short = (ev.college || ev.title).split(" ")[0].slice(0, 7);
+          return `<div class="truncate text-[9px] font-bold px-1 rounded border ${st.chip}">${ev.type === "deadline" ? "Due: " : ev.type === "applied" ? "✓ " : ""}${escapeHtml(short)}</div>`;
+        }).join("") + (items.length > 3 ? `<div class="text-[9px] font-semibold text-slate-500">+${items.length - 3} more</div>` : "");
+        cells.push(`
+          <button onclick='selectCalendarDay(${JSON.stringify(k)})' class="h-16 sm:h-20 text-left align-top p-1 rounded-lg border ${borderCls} flex flex-col gap-0.5 overflow-hidden transition">
+            <span class="text-[11px] font-bold ${isToday ? "text-[#F29C0B]" : "text-slate-700"}">${day}${hasClash ? " ⚠️" : ""}</span>
+            ${dotsHtml}
+          </button>
+        `);
+      }
+      document.getElementById("calMonthGrid").innerHTML = cells.join("");
+
+      const panel = document.getElementById("calSelectedDayPanel");
+      if (calSelectedDayIso && dayMap[calSelectedDayIso] && dayMap[calSelectedDayIso].length) {
+        const dObj = new Date(calSelectedDayIso + "T00:00:00");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `<div class="flex items-center justify-between"><span class="text-xs font-extrabold text-[#2E2B7A]">${fmtShort(dObj)} (${dayMap[calSelectedDayIso].length} item${dayMap[calSelectedDayIso].length > 1 ? "s" : ""})</span><button onclick="selectCalendarDay(null)" class="text-xs text-slate-500 hover:text-slate-800 font-bold">&times;</button></div>` +
+          dayMap[calSelectedDayIso].map(renderEventCardHtml).join("");
+      } else {
+        panel.classList.add("hidden");
+      }
+
+      // Timeline List View
       const tl = document.getElementById("calendarTimeline");
-      if (!events.length) {
+      if (!filtered.length) {
         tl.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
-          No dated deadlines or exams yet. Track colleges in <strong>Discover</strong> (or load the 3 sample TN colleges in <strong>My Applications</strong>) to populate your calendar and detect exam clashes.
+          No matching dates yet. Track colleges in <strong>Discover</strong> (or load the 3 sample TN colleges in <strong>My Applications</strong>) to populate your calendar.
         </div>`;
         return;
       }
 
       const groups = {};
-      events.forEach(ev => {
+      filtered.forEach(ev => {
         const key = ev.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
         (groups[key] = groups[key] || []).push(ev);
       });
@@ -1271,19 +1618,7 @@
       tl.innerHTML = Object.entries(groups).map(([month, items]) => `
         <div class="space-y-2">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-1">${escapeHtml(month)}</h3>
-          ${items.map(ev => {
-            const cls = ev.type === "exam" ? "border-l-4 border-l-rose-500 bg-rose-50/40" : ev.type === "deadline" ? "border-l-4 border-l-[#F29C0B] bg-amber-50/40" : "border-l-4 border-l-[#009966] bg-emerald-50/40";
-            const dateStr = ev.start.getTime() === ev.end.getTime() ? fmtShort(ev.start) : `${fmtShort(ev.start)} – ${fmtShort(ev.end)}`;
-            return `
-              <div class="rounded-lg border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 ${cls}">
-                <div>
-                  <p class="text-xs font-bold text-slate-900">${escapeHtml(ev.title)}</p>
-                  <p class="text-[11px] text-slate-600">${dateStr} • <span class="uppercase font-semibold">${escapeHtml(ev.type)}</span></p>
-                </div>
-                ${ev.customId ? `<button onclick='deleteCustomEvent(${JSON.stringify(ev.customId)})' class="text-xs text-slate-400 hover:text-rose-600 font-bold">&times;</button>` : ""}
-              </div>
-            `;
-          }).join("")}
+          ${items.map(renderEventCardHtml).join("")}
         </div>
       `).join("");
     }
@@ -1332,8 +1667,27 @@
       window.trackEvent("export_ics", { count: events.length });
     }
 
-    // ---- Tab 4: Reminders ----
-    function openReminderModal(college = "", title = "") {
+    // ---- Tab 4: Reminders (Wishlist vs Applied Status) ----
+    let remFilter = "all";
+
+    function inferReminderCategory(collegeName) {
+      if (!collegeName) return "general";
+      const match = workspace.applications.find(a => (a.name || "").toLowerCase() === collegeName.toLowerCase());
+      if (match && isAppApplied(match.status)) return "applied";
+      return "wishlist";
+    }
+
+    function setReminderFilter(f) {
+      remFilter = f;
+      document.querySelectorAll(".rem-fp").forEach(btn => {
+        const active = btn.dataset.rf === f;
+        btn.classList.toggle("ring-2", active);
+        btn.classList.toggle("ring-[#4C4AE6]", active);
+      });
+      renderReminders();
+    }
+
+    function openReminderModal(college = "", title = "", categoryOverride = "") {
       if (workspace.reminders.length >= FREE_REMINDER_LIMIT) {
         toast(`Free tier allows up to ${FREE_REMINDER_LIMIT} reminders. Delete a completed one to add more.`, "error");
         return;
@@ -1341,6 +1695,7 @@
       document.getElementById("rmCollege").value = college;
       document.getElementById("rmTitle").value = title;
       document.getElementById("rmDate").value = "";
+      document.getElementById("rmCategory").value = categoryOverride || inferReminderCategory(college);
       openModal("remModal");
     }
 
@@ -1348,10 +1703,12 @@
       const title = document.getElementById("rmTitle").value.trim();
       const dueDate = document.getElementById("rmDate").value;
       if (!title || !dueDate) { toast("Enter a reminder title and due date.", "error"); return; }
+      const category = document.getElementById("rmCategory").value || "wishlist";
       workspace.reminders.push({
         id: "rem_" + Date.now(),
         title,
         college: document.getElementById("rmCollege").value.trim(),
+        category,
         dueDate,
         leadDays: Number(document.getElementById("rmLead").value) || 3,
         done: false
@@ -1359,8 +1716,8 @@
       saveWorkspace();
       closeModal("remModal");
       renderReminders();
-      toast("Reminder saved.", "success");
-      window.trackEvent("reminder_added", { count: workspace.reminders.length });
+      toast(`Saved ${category === "applied" ? "Applied Status" : category === "wishlist" ? "Wishlist" : "General"} reminder.`, "success");
+      window.trackEvent("reminder_added", { count: workspace.reminders.length, category });
     }
 
     function toggleReminder(id) {
@@ -1374,25 +1731,88 @@
       renderReminders();
     }
 
-    function renderReminders() {
-      const el = document.getElementById("remindersList");
-      const sorted = [...workspace.reminders].sort((a, b) => Number(a.done) - Number(b.done) || a.dueDate.localeCompare(b.dueDate));
-      if (!sorted.length) {
-        el.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">No reminders set yet. Click <strong>+ Add Reminder</strong> here or on any college card in Discover.</div>`;
-        return;
-      }
-      el.innerHTML = sorted.map(r => `
-        <div class="border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 ${r.done ? "bg-slate-50 opacity-60" : "bg-white"}">
+    function reminderCatMeta(cat) {
+      if (cat === "applied") return { label: "Applied Status", badge: "bg-indigo-100 text-[#2E2B7A] border-indigo-200", border: "border-l-4 border-l-[#4C4AE6]" };
+      if (cat === "general") return { label: "General", badge: "bg-slate-100 text-slate-700 border-slate-200", border: "border-l-4 border-l-slate-400" };
+      return { label: "Wishlist • Not Applied", badge: "bg-amber-100 text-amber-900 border-amber-200", border: "border-l-4 border-l-[#F29C0B]" };
+    }
+
+    function renderReminderItem(r) {
+      const cat = r.category || inferReminderCategory(r.college);
+      const meta = reminderCatMeta(cat);
+      const linked = r.college ? workspace.applications.find(a => (a.name || "").toLowerCase() === r.college.toLowerCase()) : null;
+      const statusHint = linked
+        ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded border ${isAppApplied(linked.status) ? "bg-emerald-50 text-[#009966] border-emerald-200" : "bg-amber-50 text-amber-800 border-amber-200"}">Tracker: ${escapeHtml(linked.status)}</span>`
+        : "";
+      const dueObj = new Date(r.dueDate + "T00:00:00");
+      const cd = !isNaN(dueObj) ? countdownBadge(dueObj, r.done) : null;
+      return `
+        <div class="border border-slate-200 ${meta.border} rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 ${r.done ? "bg-slate-50 opacity-60" : "bg-white"}">
           <label class="flex items-start gap-2.5 cursor-pointer min-w-0">
-            <input type="checkbox" ${r.done ? "checked" : ""} onchange='toggleReminder(${JSON.stringify(r.id)})' class="mt-0.5 rounded border-slate-300 text-[#009966]" />
-            <div class="min-w-0">
+            <input type="checkbox" ${r.done ? "checked" : ""} onchange='toggleReminder(${JSON.stringify(r.id)})' class="mt-1 rounded border-slate-300 text-[#009966]" />
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[9px] font-extrabold uppercase tracking-wide px-1.5 py-0.5 rounded border ${meta.badge}">${meta.label}</span>
+                ${statusHint}
+                ${cd ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${cd.cls}">${cd.text}</span>` : ""}
+              </div>
               <p class="text-xs font-bold text-slate-900 ${r.done ? "line-through" : ""}">${escapeHtml(r.title)}</p>
               <p class="text-[11px] text-slate-500">${r.college ? escapeHtml(r.college) + " • " : ""}Due ${escapeHtml(r.dueDate)} • Remind ${r.leadDays}d before</p>
             </div>
           </label>
           <button onclick='deleteReminder(${JSON.stringify(r.id)})' class="text-xs text-slate-400 hover:text-rose-600 font-bold shrink-0">&times;</button>
         </div>
-      `).join("");
+      `;
+    }
+
+    function renderReminders() {
+      const normalized = workspace.reminders.map(r => Object.assign({}, r, { category: r.category || inferReminderCategory(r.college) }));
+      const openWish = normalized.filter(r => r.category === "wishlist" && !r.done).length;
+      const openApp = normalized.filter(r => r.category === "applied" && !r.done).length;
+      const openGen = normalized.filter(r => r.category === "general" && !r.done).length;
+
+      document.getElementById("remKpiRow").innerHTML = `
+        <div class="bg-white border border-amber-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-amber-800">Wishlist Reminders</p>
+          <p class="text-xl font-extrabold text-[#F29C0B] mt-0.5">${openWish}</p>
+          <p class="text-[10px] text-slate-500">still not applied yet</p>
+        </div>
+        <div class="bg-white border border-indigo-200 rounded-xl p-3 shadow-sm">
+          <p class="text-[11px] font-semibold text-[#2E2B7A]">Applied Status Reminders</p>
+          <p class="text-xl font-extrabold text-[#4C4AE6] mt-0.5">${openApp}</p>
+          <p class="text-[10px] text-slate-500">admit card, exam &amp; counselling</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3 shadow-sm col-span-2 sm:col-span-1">
+          <p class="text-[11px] font-semibold text-slate-500">General Reminders</p>
+          <p class="text-xl font-extrabold text-slate-700 mt-0.5">${openGen}</p>
+          <p class="text-[10px] text-slate-500">family &amp; visit notes</p>
+        </div>
+      `;
+
+      const filtered = remFilter === "all" ? normalized : normalized.filter(r => r.category === remFilter);
+      const sorted = [...filtered].sort((a, b) => Number(a.done) - Number(b.done) || a.dueDate.localeCompare(b.dueDate));
+      const el = document.getElementById("remindersList");
+
+      if (!sorted.length) {
+        el.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">No reminders in this view yet. Click <strong>+ Add Reminder</strong> here, or click <strong>+ Remind</strong> on any college card or calendar item.</div>`;
+        return;
+      }
+
+      if (remFilter !== "all") {
+        el.innerHTML = `<div class="space-y-2">${sorted.map(renderReminderItem).join("")}</div>`;
+        return;
+      }
+
+      const groups = [
+        { key: "wishlist", title: "Wishlist Reminders — Not Applied Yet" },
+        { key: "applied", title: "Applied Status Reminders — Exams, Admit Cards & Counselling" },
+        { key: "general", title: "General Reminders" }
+      ];
+      el.innerHTML = groups.map(g => {
+        const items = sorted.filter(r => r.category === g.key);
+        if (!items.length) return "";
+        return `<div class="space-y-2"><h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-1">${g.title}</h3>${items.map(renderReminderItem).join("")}</div>`;
+      }).join("");
     }
 
     // ---- Tab 5: Profile & 4-Year Budget ----
