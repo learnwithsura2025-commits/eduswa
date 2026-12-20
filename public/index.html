@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduSwa Admissions Planner — UG 2027–28</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-indigo-700">EduSwa Admissions Planner</h1>
+        <p class="text-xs text-slate-500">eduswa.illamdigital.com • India UG 2027–28 (Freemium Edition)</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Guest (Open Access)</span>
+        <button id="authBtn" onclick="toggleAuth()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Sign in with Google SSO</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">State</label>
+          <select id="filterState" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All States</option>
+            <option value="Tamil Nadu">Tamil Nadu</option>
+            <option value="Delhi">Delhi</option>
+            <option value="Karnataka">Karnataka</option>
+            <option value="Maharashtra">Maharashtra</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Discipline</label>
+          <select id="filterDiscipline" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All Disciplines</option>
+            <option value="Engineering">Engineering</option>
+            <option value="Medical">Medical</option>
+            <option value="Arts & Science">Arts & Science</option>
+            <option value="Commerce">Commerce</option>
+            <option value="Architecture">Architecture</option>
+            <option value="Design">Design</option>
+            <option value="Law">Law</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Board / Exam Route</label>
+          <select id="filterBoard" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="All">All Routes</option>
+            <option value="CBSE">CBSE</option>
+            <option value="State Board">State Board</option>
+            <option value="ICSE">ICSE</option>
+            <option value="National Exam">National Exam</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Stay Mode</label>
+          <select id="stayMode" onchange="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
+            <option value="day">Day Scholar</option>
+            <option value="hostel">Hostel / Boarding</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Max Annual Budget (₹ Lakhs)</label>
+          <input id="maxBudget" type="number" value="10" min="1" max="50" oninput="render()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="requireSSO('Save Filter Preset')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50">Save Filter Preset (Free: 3 max)</button>
+          <button onclick="requireSSO('Add Reminder')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50">Add Reminder (Free: 5 max)</button>
+          <button onclick="requireSSO('Selected Calendar')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50">Selected Calendar</button>
+        </div>
+        <span class="text-[11px] text-slate-500">Weekly Sync: Official portals & NTA • UG 2027–28</span>
+      </div>
+    </section>
+
+    <section id="collegeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+  </main>
+
+  <script>
+    const COLLEGES = [
+      { name: "IIT Madras", state: "Tamil Nadu", discipline: "Engineering", route: "National Exam", applyBy: "3 Feb 2027 (JEE Main S2)", exam: "20-28 Jan & 2-7 Apr; Adv 23 May 2027", academicL: 2.3, hostelL: 1.0, portal: "https://jeemain.nta.nic.in/" },
+      { name: "Shiv Nadar Chennai", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "28 Mar-19 Apr 2027", exam: "10, 17, 22, 29 Apr; 2 May 2027", academicL: 3.5, hostelL: 1.8, portal: "https://snuchennaiadmissions.com/" },
+      { name: "Crescent Institute", state: "Tamil Nadu", discipline: "Engineering", route: "State Board", applyBy: "Not announced", exam: "Expected Apr 2027", academicL: 2.0, hostelL: 1.2, portal: "#" },
+      { name: "Hindustan (HITS)", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "2027 date not confirmed", exam: "2027 date not confirmed", academicL: 2.1, hostelL: 1.1, portal: "#" },
+      { name: "Sai University", state: "Tamil Nadu", discipline: "Arts & Science", route: "CBSE", applyBy: "Not announced", exam: "To be confirmed", academicL: 4.0, hostelL: 1.6, portal: "#" },
+      { name: "AMET University", state: "Tamil Nadu", discipline: "Engineering", route: "State Board", applyBy: "Not announced", exam: "2027 schedule to be confirmed", academicL: 2.2, hostelL: 1.3, portal: "#" },
+      { name: "Sathyabama University", state: "Tamil Nadu", discipline: "Engineering", route: "CBSE", applyBy: "24 Apr 2027", exam: "SAEEE Apr 2027 (confirm)", academicL: 2.5, hostelL: 1.2, portal: "#" }
+    ];
+
+    let signedIn = false;
+
+    function toggleAuth() {
+      signedIn = !signedIn;
+      document.getElementById("userBadge").textContent = signedIn ? "Google SSO Signed In (Free Tier)" : "Guest (Open Access)";
+      document.getElementById("authBtn").textContent = signedIn ? "Sign out" : "Sign in with Google SSO";
+    }
+
+    function requireSSO(feature) {
+      if (!signedIn) {
+        alert("Please sign in with Google SSO (eduswa.illamdigital.com) to use: " + feature + ".");
+        return;
+      }
+      alert(feature + " is unlocked in your Google SSO workspace!");
+    }
+
+    function render() {
+      const st = document.getElementById("filterState").value;
+      const dis = document.getElementById("filterDiscipline").value;
+      const brd = document.getElementById("filterBoard").value;
+      const stay = document.getElementById("stayMode").value;
+      const maxB = parseFloat(document.getElementById("maxBudget").value) || 99;
+
+      const filtered = COLLEGES.filter(c => {
+        const total = c.academicL + (stay === "hostel" ? c.hostelL : 0);
+        return (st === "All" || c.state === st)
+          && (dis === "All" || c.discipline === dis)
+          && (brd === "All" || c.route === brd)
+          && total <= maxB;
+      });
+
+      const el = document.getElementById("collegeList");
+      el.innerHTML = filtered.map(c => {
+        const total = (c.academicL + (stay === "hostel" ? c.hostelL : 0)).toFixed(1);
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h2 class="font-bold text-slate-900">${c.name}</h2>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">${c.discipline}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">${c.state} • ${c.route}</p>
+              <div class="mt-3 space-y-1 text-xs text-slate-700">
+                <div><span class="font-semibold">Apply by:</span> ${c.applyBy}</div>
+                <div><span class="font-semibold">Exam:</span> ${c.exam}</div>
+                <div><span class="font-semibold">Est. Annual Cost:</span> ₹${total} Lakhs (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"})</div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <a href="${c.portal}" target="_blank" class="text-xs font-semibold text-indigo-600 hover:underline">Apply / Portal →</a>
+              <button onclick="requireSSO('Bookmark / Reminder for ${c.name}')" class="text-xs font-medium text-amber-700 hover:underline">+ Reminder</button>
+            </div>
+          </div>
+        `;
+      }).join("") || `<p class="text-sm text-slate-500 col-span-full">No colleges match the current filters.</p>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
