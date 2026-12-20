@@ -7,7 +7,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
   <meta property="og:title" content="EduSwa Admissions Planner — Tamil Nadu (UG 2027–28)" />
-  <meta property="og:description" content="Explore Tamil Nadu colleges, universities, entrance dates, and fees. Weekly Sunday refresh." />
+  <meta property="og:description" content="Explore Tamil Nadu colleges, track applications, catch exam clashes, manage reminders, and plan 4-year budgets." />
   <meta property="og:image" content="https://eduswa.illamdigital.com/assets/eduswa-logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="./config.js"></script>
@@ -32,120 +32,589 @@
       };
     })();
   </script>
+  <style>
+    :root {
+      --eduswa-indigo: #4C4AE6;
+      --eduswa-navy: #2E2B7A;
+      --eduswa-gold: #F29C0B;
+      --eduswa-emerald: #009966;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--eduswa-indigo);
+      border-bottom-color: var(--eduswa-indigo);
+      background-color: rgba(76, 74, 230, 0.06);
+    }
+    .toast-enter { animation: slideUp 0.2s ease-out; }
+    @keyframes slideUp {
+      from { transform: translateY(12px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen font-sans">
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+<body class="bg-slate-50 text-slate-900 min-h-screen font-sans antialiased">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <img src="./assets/eduswa-logo.png" alt="EduSwa logo" class="w-10 h-10 object-contain shrink-0" />
-        <div>
-          <h1 class="text-xl font-bold text-indigo-700 leading-tight">EduSwa Admissions Planner</h1>
-          <p class="text-xs text-slate-500">eduswa.illamdigital.com • Tamil Nadu Full Directory (UG 2027–28 • Freemium)</p>
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="./assets/eduswa-logo.png" alt="EduSwa logo" class="w-10 h-10 rounded-xl object-contain border border-slate-100 bg-white shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-[#2E2B7A] truncate">EduSwa Admissions Planner</h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-[#4C4AE6] border border-indigo-100">UG 2027–28</span>
+          </div>
+          <p class="text-[11px] text-slate-500 truncate">eduswa.illamdigital.com • Tamil Nadu Directory &amp; Family Application Hub</p>
         </div>
       </div>
+
       <div class="flex flex-wrap items-center gap-2">
-        <a id="adminGaLink" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold hover:bg-emerald-100">Admin: GA4 Analytics</a>
+        <a id="adminGaLink" href="https://analytics.google.com/" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-semibold hover:bg-emerald-100">Admin: GA4</a>
         <a id="adminCfLink" href="https://dash.cloudflare.com/c567a9b8e8e197a227712fbb7ed22b35/workers-and-pages" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2 py-1 rounded-md bg-sky-50 border border-sky-200 text-sky-700 font-semibold hover:bg-sky-100">Admin: Cloudflare</a>
-        <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Guest (Open Access)</span>
+        <span id="userBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">Guest (Local Preview)</span>
         <div id="googleSignInDiv"></div>
         <button id="signOutBtn" onclick="signOut()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-200 text-slate-800 hover:bg-slate-300">Sign out</button>
-        <button id="fallbackAuthBtn" onclick="showSetupNotice()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Sign in with Google SSO</button>
+        <button id="fallbackAuthBtn" onclick="showSetupNotice()" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Sign in with Google</button>
       </div>
     </div>
+
+    <!-- Primary Tabs -->
+    <nav class="max-w-7xl mx-auto px-2 sm:px-4 flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-slate-100" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="discover" onclick="switchTab('discover')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
+        Discover
+      </button>
+      <button role="tab" aria-selected="false" data-tab="applications" onclick="switchTab('applications')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
+        My Applications <span id="navAppCount" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-[#2E2B7A]">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="calendar" onclick="switchTab('calendar')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
+        Calendar &amp; Clashes <span id="navClashBadge" class="hidden ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="reminders" onclick="switchTab('reminders')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
+        Reminders <span id="navRemCount" class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+      </button>
+      <button role="tab" aria-selected="false" data-tab="profile" onclick="switchTab('profile')" class="tab-btn whitespace-nowrap px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-[#4C4AE6] transition">
+        Profile &amp; Budget
+      </button>
+    </nav>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-5">
-    <section class="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+    <!-- Status & Sync Strip -->
+    <section class="bg-indigo-50/80 border border-indigo-100 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#2E2B7A]">
       <div>
-        <span class="font-semibold" id="totalCountBadge">Loading colleges…</span>
+        <span class="font-bold" id="totalCountBadge">Loading Tamil Nadu directory…</span>
         <span class="mx-2 text-indigo-300">|</span>
         <span id="syncStatusText">Weekly Sunday sync at 07:30 AM IST</span>
       </div>
-      <span id="matchSummary" class="font-medium text-indigo-700"></span>
-    </section>
-
-    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <div class="lg:col-span-2">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Search College, University or AISHE Code</label>
-          <input id="searchInput" type="text" placeholder="e.g. Anna University, Coimbatore, C-35789…" oninput="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">District</label>
-          <select id="filterDistrict" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All Districts</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Discipline</label>
-          <select id="filterDiscipline" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All Disciplines</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Management</label>
-          <select id="filterManagement" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All Types</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Affiliating University</label>
-          <select id="filterUniversity" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="All">All Universities</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Stay Mode</label>
-          <select id="stayMode" onchange="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5">
-            <option value="day">Day Scholar</option>
-            <option value="hostel">Hostel / Boarding</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Max Annual Budget (₹ Lakhs)</label>
-          <input id="maxBudget" type="number" value="20" min="1" max="100" oninput="resetAndRender()" class="w-full text-sm border rounded-lg px-2.5 py-1.5" />
-        </div>
-        <div class="flex items-end pb-1.5">
-          <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-            <input id="includeTbdFees" type="checkbox" checked onchange="resetAndRender()" class="rounded border-slate-300" />
-            Include colleges with fees TBD
-          </label>
-        </div>
-        <div class="flex items-end justify-end pb-1">
-          <button onclick="resetFilters()" class="text-xs font-semibold text-slate-600 hover:text-indigo-700 underline">Reset all filters</button>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <div class="flex flex-wrap gap-2">
-          <button onclick="requireSSO('Save Filter Preset')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50">Save Filter Preset (Free: 3 max)</button>
-          <button onclick="requireSSO('Add Reminder')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50">Add Reminder (Free: 5 max)</button>
-          <button onclick="requireSSO('Selected Calendar')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-200 text-emerald-700 hover:bg-emerald-50">Selected Calendar</button>
-        </div>
-        <span class="text-[11px] text-slate-500">Source: AISHE Directory + Verified Official Portals</span>
+      <div class="flex items-center gap-3">
+        <span id="matchSummary" class="font-semibold text-[#4C4AE6]"></span>
+        <span id="workspaceBadge" class="hidden sm:inline-block px-2 py-0.5 rounded bg-white/80 border border-indigo-100 text-[11px] font-medium">Local Device Workspace</span>
       </div>
     </section>
 
-    <section id="collegeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
-
-    <div id="loadMoreWrap" class="text-center hidden">
-      <button onclick="loadMore()" class="px-5 py-2 text-sm font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm">
-        Load More Colleges
-      </button>
+    <!-- Guest import banner (appears after SSO login if guest had data) -->
+    <div id="guestImportBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+      <span>You have saved items from your Guest preview on this browser. Would you like to copy them into your signed-in workspace?</span>
+      <div class="flex items-center gap-2">
+        <button onclick="importGuestData()" class="px-3 py-1 rounded-lg bg-[#F29C0B] text-white font-semibold hover:bg-amber-600">Import to My Account</button>
+        <button onclick="dismissGuestImport()" class="px-2.5 py-1 rounded-lg border border-amber-300 text-amber-800 hover:bg-amber-100">Dismiss</button>
+      </div>
     </div>
+
+    <!-- TAB 1: DISCOVER -->
+    <section id="tab-discover" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Search College, University or AISHE Code</label>
+            <input id="searchInput" type="text" placeholder="e.g. Anna University, VIT, Coimbatore, C-35789…" oninput="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-[#4C4AE6]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">District</label>
+            <select id="filterDistrict" onchange="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="All">All Districts</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Discipline</label>
+            <select id="filterDiscipline" onchange="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="All">All Disciplines</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Management</label>
+            <select id="filterManagement" onchange="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="All">All Types</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Affiliating University</label>
+            <select id="filterUniversity" onchange="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="All">All Universities</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stay Mode</label>
+            <select id="stayMode" onchange="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="day">Day Scholar</option>
+              <option value="hostel">Hostel / Boarding</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Max Annual Budget (₹ Lakhs)</label>
+            <input id="maxBudget" type="number" value="20" min="0.5" max="100" step="0.5" oninput="resetAndRender()" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div class="flex items-end pb-1.5">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="includeTbdFees" type="checkbox" checked onchange="resetAndRender()" class="rounded border-slate-300 text-[#4C4AE6] focus:ring-indigo-300" />
+              Include colleges with fees TBD
+            </label>
+          </div>
+          <div class="flex items-end justify-end gap-3 pb-1">
+            <button onclick="openSavePresetModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-100">
+              + Save Filter Preset
+            </button>
+            <button onclick="resetFilters()" class="text-xs font-semibold text-slate-600 hover:text-[#4C4AE6] underline">Reset</button>
+          </div>
+        </div>
+
+        <!-- Saved Presets Strip -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Saved Presets:</span>
+          <div id="presetsStrip" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+      </div>
+
+      <!-- College Cards Grid -->
+      <section id="collegeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+      <div id="loadMoreWrap" class="text-center hidden pt-2">
+        <button onclick="loadMore()" class="px-5 py-2 text-sm font-semibold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 shadow-sm">
+          Load More Colleges
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 2: MY APPLICATIONS -->
+    <section id="tab-applications" class="hidden space-y-4">
+      <!-- KPI Summary -->
+      <div id="appKpiRow" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#2E2B7A]">My Applications Tracker</h2>
+            <p class="text-xs text-slate-500">Store application numbers, fees paid, preferred branch, document checklist &amp; login hints (never actual passwords).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="appFilterStatus" onchange="renderApplications()" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white font-medium">
+              <option value="All">All Statuses</option>
+              <option value="Shortlisted">Shortlisted</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Applied">Applied</option>
+              <option value="Admit Card">Admit Card</option>
+              <option value="Exam Done">Exam Done</option>
+              <option value="Offer / Counselling">Offer / Counselling</option>
+              <option value="Joined">Joined</option>
+              <option value="Dropped">Dropped</option>
+            </select>
+            <button onclick="loadSampleTracked()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50">Load 3 Sample TN Colleges</button>
+            <button onclick="exportApplicationsCsv()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#009966] text-white hover:bg-emerald-700">Export CSV</button>
+          </div>
+        </div>
+
+        <div id="applicationsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALENDAR & CLASHES -->
+    <section id="tab-calendar" class="hidden space-y-4">
+      <div id="clashAlertBox" class="hidden bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-1.5"></div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#2E2B7A]">Admissions Calendar &amp; Clash Detector</h2>
+            <p class="text-xs text-slate-500">Auto-extracted deadlines and exam windows from your tracked colleges, plus automatic overlap checks.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAddEventModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50">+ Add Custom Date</button>
+            <button onclick="exportCalendarIcs()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Download .ICS Calendar</button>
+          </div>
+        </div>
+        <div id="calendarTimeline" class="space-y-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REMINDERS -->
+    <section id="tab-reminders" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#2E2B7A]">Reminders &amp; Action List</h2>
+            <p class="text-xs text-slate-500">Stay ahead of application cutoffs, admit cards, and fee payments. <span id="remQuotaLabel" class="font-semibold text-amber-700"></span></p>
+          </div>
+          <button onclick="openReminderModal()" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#F29C0B] text-white hover:bg-amber-600">+ Add Reminder</button>
+        </div>
+        <div id="remindersList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROFILE & BUDGET -->
+    <section id="tab-profile" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h2 class="text-base font-bold text-[#2E2B7A]">Student &amp; Family Profile</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Student Name (Optional)</label>
+              <input id="profName" type="text" placeholder="e.g. Ananya" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Target Cycle</label>
+              <select id="profCycle" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="UG 2027–28">UG 2027–28</option>
+                <option value="UG 2028–29">UG 2028–29</option>
+                <option value="PG 2027–28">PG 2027–28</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Board / Stream</label>
+              <select id="profBoard" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="CBSE (PCM)">CBSE (PCM)</option>
+                <option value="CBSE (PCB)">CBSE (PCB)</option>
+                <option value="TN State Board (PCM)">TN State Board (PCM)</option>
+                <option value="ISC / IB">ISC / IB</option>
+                <option value="Commerce / Arts">Commerce / Arts</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Home District</label>
+              <input id="profDistrict" type="text" placeholder="e.g. Chennai / Tambaram" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Preferred Stay Mode</label>
+              <select id="profStay" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                <option value="hostel">Hostel / Boarding</option>
+                <option value="day">Day Scholar</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Target 4-Year Budget (₹ Lakhs)</label>
+              <input id="profBudget4Y" type="number" step="0.5" min="1" max="150" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <button onclick="saveProfile()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Save Profile</button>
+            <span class="text-[11px] text-slate-500">Saved privately on this browser</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-[#2E2B7A]">4-Year Budget Snapshot</h2>
+            <span id="budgetPaidBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-[#009966]">App Fees Paid: ₹0</span>
+          </div>
+          <div id="budgetBars" class="space-y-3 text-xs"></div>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-600">Backup &amp; Restore Workspace</span>
+            <div class="flex items-center gap-2">
+              <button onclick="exportWorkspaceJson()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Download JSON Backup</button>
+              <label class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50 cursor-pointer">
+                Restore JSON
+                <input type="file" accept="application/json" onchange="importWorkspaceJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <span><strong>Privacy Note:</strong> Never save real portal passwords inside EduSwa notes—use login hints like <em>"registered with parent Gmail ending …25"</em>.</span>
+        <span class="text-slate-400">Source: AISHE Directory + Verified Official Portals</span>
+      </div>
+    </section>
   </main>
+
+  <!-- MODAL: APPLICATION DETAILS -->
+  <div id="appModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="appModalTitle" class="text-base font-bold text-[#2E2B7A]">Application Details</h3>
+          <p id="appModalSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('appModal')" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none">&times;</button>
+      </div>
+
+      <input type="hidden" id="amId" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Status</label>
+          <select id="amStatus" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+            <option>Shortlisted</option>
+            <option>In Progress</option>
+            <option>Applied</option>
+            <option>Admit Card</option>
+            <option>Exam Done</option>
+            <option>Offer / Counselling</option>
+            <option>Joined</option>
+            <option>Dropped</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Preferred Branch / Course</label>
+          <input id="amBranch" type="text" placeholder="e.g. CSE / ECE" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Application Number</label>
+          <input id="amAppNo" type="text" placeholder="e.g. VIT2027XXXXXX" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Applied Date</label>
+          <input id="amAppliedDate" type="date" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Fee Paid (₹)</label>
+          <input id="amFeePaid" type="number" min="0" step="50" placeholder="e.g. 1400" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Payment / Receipt Ref</label>
+          <input id="amPayRef" type="text" placeholder="e.g. UPI / TXN ID" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-600 mb-1">Login Hint <span class="font-normal text-rose-600">(Do NOT enter passwords)</span></label>
+          <input id="amLoginHint" type="text" placeholder="e.g. Parent email ending …gmail.com / Mobile ending …4321" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-600 mb-1">Document Checklist</label>
+          <div id="amChecklist" class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1"></div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-600 mb-1">Family Notes</label>
+          <textarea id="amNotes" rows="2" placeholder="Scholarship rules, campus visit notes, hostel preference…" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+        <button onclick="deleteTrackedFromModal()" class="text-xs font-semibold text-rose-600 hover:underline">Remove from Tracker</button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal('appModal')" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button onclick="saveApplicationDetails()" class="px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Save Details</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SAVE FILTER PRESET -->
+  <div id="presetModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#2E2B7A]">Save Filter Preset</h3>
+        <button onclick="closeModal('presetModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Save your current search, district, discipline, stay mode &amp; budget filters (Free plan: up to 3 presets).</p>
+      <input id="presetNameInput" type="text" placeholder="e.g. Chennai Private CSE ≤ ₹4L" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('presetModal')" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700">Cancel</button>
+        <button onclick="confirmSavePreset()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Save Preset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD REMINDER -->
+  <div id="remModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#2E2B7A]">Add Reminder</h3>
+        <button onclick="closeModal('remModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Reminder Title</label>
+          <input id="rmTitle" type="text" placeholder="e.g. Submit VITEEE 2027 form & upload photo" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">College (Optional)</label>
+          <input id="rmCollege" type="text" placeholder="e.g. VIT Vellore" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Due Date</label>
+            <input id="rmDate" type="date" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Lead Time</label>
+            <select id="rmLead" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="1">1 day before</option>
+              <option value="3" selected>3 days before</option>
+              <option value="7">7 days before</option>
+              <option value="14">14 days before</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('remModal')" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700">Cancel</button>
+        <button onclick="confirmAddReminder()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#F29C0B] text-white hover:bg-amber-600">Save Reminder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CUSTOM CALENDAR EVENT -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#2E2B7A]">Add Custom Date</h3>
+        <button onclick="closeModal('eventModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Event Title</label>
+          <input id="evTitle" type="text" placeholder="e.g. Campus Visit / Counselling Round 1" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Type</label>
+            <select id="evType" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+              <option value="exam">Exam</option>
+              <option value="deadline">Deadline</option>
+              <option value="visit">Campus Visit / Note</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Start Date</label>
+            <input id="evStart" type="date" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">End Date (Optional, for windows)</label>
+          <input id="evEnd" type="date" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('eventModal')" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700">Cancel</button>
+        <button onclick="confirmAddEvent()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Add to Calendar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
     const PAGE_SIZE = 60;
+    const USER_STORAGE_KEY = "eduswa_sso_user_v1";
+    const FREE_PRESET_LIMIT = 3;
+    const FREE_REMINDER_LIMIT = 5;
+    const DEFAULT_DOCS = ["10th Marksheet", "12th / Pre-Board", "Photo & Sign", "Community / Income Cert", "Aadhaar / ID Proof", "Transfer Cert"];
+    const STATUS_COLORS = {
+      "Shortlisted": "bg-slate-100 text-slate-700 border-slate-200",
+      "In Progress": "bg-amber-50 text-amber-800 border-amber-200",
+      "Applied": "bg-indigo-50 text-[#2E2B7A] border-indigo-200",
+      "Admit Card": "bg-sky-50 text-sky-800 border-sky-200",
+      "Exam Done": "bg-purple-50 text-purple-800 border-purple-200",
+      "Offer / Counselling": "bg-emerald-50 text-[#009966] border-emerald-200",
+      "Joined": "bg-emerald-600 text-white border-emerald-600",
+      "Dropped": "bg-rose-50 text-rose-700 border-rose-200"
+    };
+    const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+
     let ALL_COLLEGES = [];
     let filteredCache = [];
     let visibleCount = PAGE_SIZE;
-    const USER_STORAGE_KEY = "eduswa_sso_user_v1";
     let currentUser = null;
+    let workspace = defaultWorkspace();
 
+    function defaultWorkspace() {
+      return {
+        presets: [],
+        applications: [], // { id, collegeKey, name, district, discipline, academicL, hostelL, applyBy, exam, portal, status, branch, appNo, appliedDate, feePaid, payRef, loginHint, docs: {}, notes }
+        reminders: [],    // { id, title, college, dueDate, leadDays, done }
+        customEvents: [], // { id, title, type, startDate, endDate }
+        profile: { name: "", cycle: "UG 2027–28", board: "CBSE (PCM)", district: "", stay: "hostel", budget4Y: 16 }
+      };
+    }
+
+    function wsKey() {
+      return currentUser && currentUser.email
+        ? "eduswa_ws_v2_" + currentUser.email.toLowerCase()
+        : "eduswa_ws_v2_guest";
+    }
+
+    function loadWorkspace() {
+      try {
+        const raw = localStorage.getItem(wsKey());
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          workspace = Object.assign(defaultWorkspace(), parsed);
+          workspace.profile = Object.assign(defaultWorkspace().profile, parsed.profile || {});
+        } else {
+          workspace = defaultWorkspace();
+        }
+      } catch (_) {
+        workspace = defaultWorkspace();
+      }
+      syncProfileForm();
+      updateBadges();
+      renderPresets();
+      renderApplications();
+      renderCalendar();
+      renderReminders();
+      renderBudget();
+    }
+
+    function saveWorkspace() {
+      try {
+        localStorage.setItem(wsKey(), JSON.stringify(workspace));
+      } catch (_) {}
+      updateBadges();
+    }
+
+    function checkGuestImportBanner() {
+      const banner = document.getElementById("guestImportBanner");
+      if (!currentUser) { banner.classList.add("hidden"); return; }
+      try {
+        const guestRaw = localStorage.getItem("eduswa_ws_v2_guest");
+        const guest = guestRaw ? JSON.parse(guestRaw) : null;
+        const hasGuestData = guest && ((guest.applications || []).length || (guest.presets || []).length || (guest.reminders || []).length);
+        const dismissed = sessionStorage.getItem("eduswa_dismiss_guest_import") === "1";
+        banner.classList.toggle("hidden", !(hasGuestData && !dismissed));
+      } catch (_) {
+        banner.classList.add("hidden");
+      }
+    }
+
+    function importGuestData() {
+      try {
+        const guest = JSON.parse(localStorage.getItem("eduswa_ws_v2_guest") || "{}");
+        const existingKeys = new Set(workspace.applications.map(a => a.collegeKey));
+        (guest.applications || []).forEach(a => { if (!existingKeys.has(a.collegeKey)) workspace.applications.push(a); });
+        const existingPresets = new Set(workspace.presets.map(p => p.name));
+        (guest.presets || []).forEach(p => { if (!existingPresets.has(p.name)) workspace.presets.push(p); });
+        const existingRems = new Set(workspace.reminders.map(r => r.id));
+        (guest.reminders || []).forEach(r => { if (!existingRems.has(r.id)) workspace.reminders.push(r); });
+        (guest.customEvents || []).forEach(e => workspace.customEvents.push(e));
+        saveWorkspace();
+        localStorage.removeItem("eduswa_ws_v2_guest");
+        document.getElementById("guestImportBanner").classList.add("hidden");
+        renderPresets(); renderApplications(); renderCalendar(); renderReminders(); renderBudget(); renderCards();
+        toast("Guest preview items imported into your signed-in workspace.", "success");
+      } catch (_) {
+        toast("Could not import guest items.", "error");
+      }
+    }
+
+    function dismissGuestImport() {
+      sessionStorage.setItem("eduswa_dismiss_guest_import", "1");
+      document.getElementById("guestImportBanner").classList.add("hidden");
+    }
+
+    // ---- Auth (Google SSO GIS) ----
     function decodeJwtPayload(token) {
       const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
       const json = decodeURIComponent(atob(base64).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
@@ -159,6 +628,7 @@
 
     function updateAuthUI() {
       const badge = document.getElementById("userBadge");
+      const wsBadge = document.getElementById("workspaceBadge");
       const signOutBtn = document.getElementById("signOutBtn");
       const gisDiv = document.getElementById("googleSignInDiv");
       const fallbackBtn = document.getElementById("fallbackAuthBtn");
@@ -168,6 +638,7 @@
 
       if (currentUser) {
         badge.textContent = `${currentUser.name || currentUser.email} (${isAdmin(currentUser.email) ? "Admin" : "Free Tier"})`;
+        wsBadge.textContent = "Workspace: " + currentUser.email;
         signOutBtn.classList.remove("hidden");
         gisDiv.classList.add("hidden");
         fallbackBtn.classList.add("hidden");
@@ -175,13 +646,15 @@
         gaLink.classList.toggle("hidden", !admin);
         cfLink.classList.toggle("hidden", !admin);
       } else {
-        badge.textContent = "Guest (Open Access)";
+        badge.textContent = "Guest (Local Preview)";
+        wsBadge.textContent = "Guest Browser Workspace";
         signOutBtn.classList.add("hidden");
         gaLink.classList.add("hidden");
         cfLink.classList.add("hidden");
         gisDiv.classList.toggle("hidden", !hasClientId);
         fallbackBtn.classList.toggle("hidden", hasClientId);
       }
+      checkGuestImportBanner();
     }
 
     function handleCredentialResponse(response) {
@@ -190,9 +663,13 @@
         currentUser = { name: p.name, email: p.email, picture: p.picture, sub: p.sub, signedInAt: new Date().toISOString() };
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
         updateAuthUI();
+        loadWorkspace();
+        renderCards();
+        toast(`Welcome, ${p.name || p.email}!`, "success");
         window.trackEvent("login", { method: "google_sso", is_admin: isAdmin(currentUser.email) });
       } catch (e) {
         console.error("Failed to decode Google credential:", e);
+        toast("Sign-in failed. Please try again.", "error");
       }
     }
 
@@ -208,22 +685,14 @@
 
       const tryInit = () => {
         if (window.google && google.accounts && google.accounts.id) {
-          google.accounts.id.initialize({
-            client_id: clientId,
-            callback: handleCredentialResponse,
-            auto_select: false
-          });
+          google.accounts.id.initialize({ client_id: clientId, callback: handleCredentialResponse, auto_select: false });
           google.accounts.id.renderButton(document.getElementById("googleSignInDiv"), {
-            theme: "outline",
-            size: "medium",
-            text: "signin_with",
-            shape: "pill"
+            theme: "outline", size: "medium", text: "signin_with", shape: "pill"
           });
           return true;
         }
         return false;
       };
-
       if (!tryInit()) {
         let tries = 0;
         const t = setInterval(() => {
@@ -234,38 +703,152 @@
     }
 
     function signOut() {
-      if (window.google && google.accounts && google.accounts.id) {
-        google.accounts.id.disableAutoSelect();
-      }
+      if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect();
       currentUser = null;
       localStorage.removeItem(USER_STORAGE_KEY);
       updateAuthUI();
+      loadWorkspace();
+      renderCards();
+      toast("Signed out. Switched back to Guest local preview.", "info");
       window.trackEvent("logout", { method: "google_sso" });
     }
 
     function showSetupNotice() {
-      window.trackEvent("feature_gate_hit", { feature: "google_sso_setup_pending" });
-      alert("Google SSO setup pending: paste your GOOGLE_CLIENT_ID in public/config.js and redeploy.");
+      toast("Google SSO Client ID is not configured in public/config.js.", "error");
     }
 
-    function requireSSO(feature) {
-      if (!currentUser) {
-        window.trackEvent("feature_gate_hit", { feature });
-        alert("Please sign in with Google SSO (eduswa.illamdigital.com) to use: " + feature + ".");
-        return;
-      }
-      window.trackEvent("sso_feature_used", { feature });
-      alert(feature + " is unlocked in your Google SSO workspace!");
+    // ---- UI Helpers ----
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
     }
 
+    function toast(msg, type = "info") {
+      const wrap = document.getElementById("toastWrap");
+      const cls = type === "success" ? "bg-[#009966] text-white" : type === "error" ? "bg-rose-600 text-white" : "bg-[#2E2B7A] text-white";
+      const el = document.createElement("div");
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold max-w-sm ${cls}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3200);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function switchTab(name) {
+      document.querySelectorAll('[role="tab"]').forEach(btn => {
+        btn.setAttribute("aria-selected", btn.dataset.tab === name ? "true" : "false");
+      });
+      ["discover", "applications", "calendar", "reminders", "profile"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      if (name === "applications") renderApplications();
+      if (name === "calendar") renderCalendar();
+      if (name === "reminders") renderReminders();
+      if (name === "profile") renderBudget();
+      window.trackEvent("tab_view", { tab: name });
+    }
+
+    function collegeKey(c) {
+      return (c.aisheCode || "") + "::" + (c.name || "").trim().toLowerCase();
+    }
+
+    function findTrackedByCollege(c) {
+      const k = collegeKey(c);
+      return workspace.applications.find(a => a.collegeKey === k);
+    }
+
+    function updateBadges() {
+      const activeApps = workspace.applications.filter(a => a.status !== "Dropped").length;
+      document.getElementById("navAppCount").textContent = activeApps;
+      const openRems = workspace.reminders.filter(r => !r.done).length;
+      document.getElementById("navRemCount").textContent = openRems;
+      document.getElementById("remQuotaLabel").textContent = `Free tier: ${workspace.reminders.length}/${FREE_REMINDER_LIMIT} reminders`;
+      const clashCount = computeCalendarEvents().clashes.length;
+      const badge = document.getElementById("navClashBadge");
+      badge.textContent = clashCount;
+      badge.classList.toggle("hidden", clashCount === 0);
+    }
+
+    // ---- Tab 1: Discover + Saved Presets ----
     function populateSelect(id, values, allLabel) {
       const el = document.getElementById(id);
       const unique = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
       el.innerHTML = `<option value="All">${allLabel}</option>` + unique.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
     }
 
-    function escapeHtml(str) {
-      return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    function getCurrentFilters() {
+      return {
+        q: document.getElementById("searchInput").value.trim(),
+        district: document.getElementById("filterDistrict").value,
+        discipline: document.getElementById("filterDiscipline").value,
+        management: document.getElementById("filterManagement").value,
+        university: document.getElementById("filterUniversity").value,
+        stay: document.getElementById("stayMode").value,
+        maxBudget: parseFloat(document.getElementById("maxBudget").value) || 20,
+        includeTbd: document.getElementById("includeTbdFees").checked
+      };
+    }
+
+    function applyFilters(f) {
+      document.getElementById("searchInput").value = f.q || "";
+      document.getElementById("filterDistrict").value = f.district || "All";
+      document.getElementById("filterDiscipline").value = f.discipline || "All";
+      document.getElementById("filterManagement").value = f.management || "All";
+      document.getElementById("filterUniversity").value = f.university || "All";
+      document.getElementById("stayMode").value = f.stay || "day";
+      document.getElementById("maxBudget").value = f.maxBudget != null ? f.maxBudget : 20;
+      document.getElementById("includeTbdFees").checked = f.includeTbd !== false;
+      resetAndRender();
+      toast("Applied saved filter preset.", "info");
+    }
+
+    function openSavePresetModal() {
+      if (workspace.presets.length >= FREE_PRESET_LIMIT) {
+        toast(`Free tier allows up to ${FREE_PRESET_LIMIT} saved presets. Delete one to add another.`, "error");
+        return;
+      }
+      const f = getCurrentFilters();
+      const parts = [f.district !== "All" ? f.district : "", f.discipline !== "All" ? f.discipline : "", f.stay === "hostel" ? "Hostel" : "Day", `≤ ₹${f.maxBudget}L`].filter(Boolean);
+      document.getElementById("presetNameInput").value = parts.join(" • ") || "My TN Filter";
+      openModal("presetModal");
+    }
+
+    function confirmSavePreset() {
+      const name = document.getElementById("presetNameInput").value.trim();
+      if (!name) { toast("Enter a preset name.", "error"); return; }
+      workspace.presets.push({ id: "p_" + Date.now(), name, filters: getCurrentFilters() });
+      saveWorkspace();
+      renderPresets();
+      closeModal("presetModal");
+      toast(`Saved preset "${name}".`, "success");
+      window.trackEvent("preset_saved", { count: workspace.presets.length });
+    }
+
+    function deletePreset(id) {
+      workspace.presets = workspace.presets.filter(p => p.id !== id);
+      saveWorkspace();
+      renderPresets();
+      toast("Preset removed.", "info");
+    }
+
+    function renderPresets() {
+      const el = document.getElementById("presetsStrip");
+      if (!workspace.presets.length) {
+        el.innerHTML = `<span class="text-[11px] text-slate-400">No saved presets yet — adjust filters and click "+ Save Filter Preset".</span>`;
+        return;
+      }
+      el.innerHTML = workspace.presets.map(p => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-[11px] font-semibold text-[#2E2B7A]">
+          <button onclick='applyPresetById(${JSON.stringify(p.id)})' class="hover:underline">${escapeHtml(p.name)}</button>
+          <button onclick='deletePreset(${JSON.stringify(p.id)})' class="text-slate-400 hover:text-rose-600 font-bold" title="Delete preset">&times;</button>
+        </span>
+      `).join("");
+    }
+
+    function applyPresetById(id) {
+      const p = workspace.presets.find(x => x.id === id);
+      if (p) applyFilters(p.filters);
     }
 
     function resetFilters() {
@@ -280,15 +863,8 @@
       resetAndRender();
     }
 
-    function resetAndRender() {
-      visibleCount = PAGE_SIZE;
-      render();
-    }
-
-    function loadMore() {
-      visibleCount += PAGE_SIZE;
-      renderCards();
-    }
+    function resetAndRender() { visibleCount = PAGE_SIZE; render(); }
+    function loadMore() { visibleCount += PAGE_SIZE; renderCards(); }
 
     function render() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
@@ -305,22 +881,18 @@
         if (dis !== "All" && c.discipline !== dis) return false;
         if (mgmt !== "All" && c.management !== mgmt) return false;
         if (univ !== "All" && c.university !== univ) return false;
-
         const hasFee = typeof c.academicL === "number";
         if (!hasFee && !includeTbd) return false;
         if (hasFee) {
           const total = c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0);
           if (total > maxB) return false;
         }
-
         if (q) {
           const hay = `${c.name} ${c.aisheCode} ${c.district} ${c.university} ${c.discipline}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
-
-      document.getElementById("matchSummary").textContent = `Showing ${Math.min(visibleCount, filteredCache.length)} of ${filteredCache.length} matching colleges`;
       renderCards();
     }
 
@@ -329,24 +901,28 @@
       const slice = filteredCache.slice(0, visibleCount);
       const el = document.getElementById("collegeList");
 
-      el.innerHTML = slice.map(c => {
+      el.innerHTML = slice.map((c, idx) => {
         const hasFee = typeof c.academicL === "number";
         const costText = hasFee
-          ? `₹${(c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0)).toFixed(1)} Lakhs (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"})`
+          ? `₹${(c.academicL + (stay === "hostel" ? (c.hostelL || 0) : 0)).toFixed(1)} Lakhs/yr (${stay === "hostel" ? "Acad + Hostel" : "Day Scholar"})`
           : "TBD (check official portal)";
         const portalHtml = c.portal
-          ? `<a href="${escapeHtml(c.portal)}" target="_blank" rel="noopener noreferrer" onclick='window.trackEvent("portal_click", { college: ${JSON.stringify(c.name)} })' class="text-xs font-semibold text-indigo-600 hover:underline">Official Portal →</a>`
-          : `<span class="text-[11px] text-slate-400">Portal pending verification</span>`;
+          ? `<a href="${escapeHtml(c.portal)}" target="_blank" rel="noopener noreferrer" onclick='window.trackEvent("portal_click", { college: ${JSON.stringify(c.name)} })' class="text-xs font-semibold text-[#4C4AE6] hover:underline">Portal →</a>`
+          : `<span class="text-[11px] text-slate-400">Portal pending</span>`;
         const prioBadge = c.priority && c.priority < 100
           ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">Priority #${c.priority}</span>`
           : "";
+        const tracked = findTrackedByCollege(c);
+        const trackBtn = tracked
+          ? `<button onclick='openApplicationModal(${JSON.stringify(tracked.id)})' class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[#009966] hover:bg-emerald-100">${escapeHtml(tracked.status)}</button>`
+          : `<button onclick="trackCollege(${idx})" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-100">+ Track / Apply</button>`;
 
         return `
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-indigo-200 transition">
             <div>
               <div class="flex items-start justify-between gap-2">
                 <h2 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(c.name)}</h2>
-                <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold">${escapeHtml(c.discipline)}</span>
+                <span class="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 text-[#4C4AE6] font-semibold">${escapeHtml(c.discipline)}</span>
               </div>
               <p class="text-[11px] text-slate-500 mt-1">
                 ${escapeHtml(c.district)} • ${escapeHtml(c.management)} ${prioBadge ? "• " + prioBadge : ""}
@@ -354,14 +930,17 @@
               ${c.university ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate" title="${escapeHtml(c.university)}">${escapeHtml(c.university)}</p>` : ""}
               <div class="mt-3 space-y-1 text-xs text-slate-700">
                 <div><span class="font-semibold">AISHE:</span> ${escapeHtml(c.aisheCode || "—")}${c.yearEstablished ? ` • Est. ${escapeHtml(c.yearEstablished)}` : ""}</div>
-                <div><span class="font-semibold">Apply by:</span> ${escapeHtml(c.applyBy)}</div>
-                <div><span class="font-semibold">Exam:</span> ${escapeHtml(c.exam)}</div>
-                <div><span class="font-semibold">Est. Annual Cost:</span> ${costText}</div>
+                <div><span class="font-semibold">Apply by:</span> ${escapeHtml(c.applyBy || "TBD")}</div>
+                <div><span class="font-semibold">Exam:</span> ${escapeHtml(c.exam || "TBD")}</div>
+                <div><span class="font-semibold">Est. Cost:</span> ${costText}</div>
               </div>
             </div>
-            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
-              ${portalHtml}
-              <button onclick='requireSSO(${JSON.stringify("Bookmark / Reminder for " + c.name)})' class="text-xs font-medium text-amber-700 hover:underline">+ Reminder</button>
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                ${portalHtml}
+                <button onclick="quickReminder(${idx})" class="text-xs font-medium text-amber-700 hover:underline">+ Reminder</button>
+              </div>
+              ${trackBtn}
             </div>
           </div>
         `;
@@ -369,6 +948,543 @@
 
       document.getElementById("matchSummary").textContent = `Showing ${slice.length} of ${filteredCache.length} matching colleges`;
       document.getElementById("loadMoreWrap").classList.toggle("hidden", filteredCache.length <= visibleCount);
+    }
+
+    function trackCollege(filteredIdx) {
+      const c = filteredCache[filteredIdx];
+      if (!c) return;
+      const existing = findTrackedByCollege(c);
+      if (existing) { openApplicationModal(existing.id); return; }
+      const item = {
+        id: "app_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        collegeKey: collegeKey(c),
+        name: c.name,
+        district: c.district || "",
+        discipline: c.discipline || "",
+        academicL: typeof c.academicL === "number" ? c.academicL : null,
+        hostelL: typeof c.hostelL === "number" ? c.hostelL : null,
+        applyBy: c.applyBy || "TBD",
+        exam: c.exam || "TBD",
+        portal: c.portal || "",
+        status: "Shortlisted",
+        branch: "",
+        appNo: "",
+        appliedDate: "",
+        feePaid: 0,
+        payRef: "",
+        loginHint: "",
+        docs: {},
+        notes: ""
+      };
+      workspace.applications.unshift(item);
+      saveWorkspace();
+      renderCards();
+      renderApplications();
+      renderCalendar();
+      renderBudget();
+      toast(`Added "${c.name}" to My Applications.`, "success");
+      window.trackEvent("college_tracked", { college: c.name });
+    }
+
+    function quickReminder(filteredIdx) {
+      const c = filteredCache[filteredIdx];
+      if (!c) return;
+      openReminderModal(c.name, `Check deadline: ${c.name}`);
+    }
+
+    // ---- Tab 2: My Applications ----
+    function loadSampleTracked() {
+      const picks = [
+        {
+          match: "VIT", fallback: { name: "VIT (Vellore & Chennai) — VITEEE 2027", aisheCode: "U-0490", district: "Vellore", discipline: "Engineering", academicL: 2.0, hostelL: 1.4, applyBy: "31 Mar 2027", exam: "27 Apr - 2 May 2027", portal: "https://viteee.vit.ac.in/" },
+          status: "Applied", branch: "CSE (Core)", appNo: "VIT2027-SAMPLE", feePaid: 1350, loginHint: "Parent Gmail ending …25"
+        },
+        {
+          match: "SRM", fallback: { name: "SRMIST (Kattankulathur) — SRMJEEE 2027", aisheCode: "U-0473", district: "Chengalpattu", discipline: "Engineering", academicL: 2.5, hostelL: 1.4, applyBy: "2 Apr 2027 (P1)", exam: "17-18 Apr 2027 (P1)", portal: "https://applications.srmist.edu.in/btech" },
+          status: "In Progress", branch: "CSE (AI/ML)", appNo: "", feePaid: 1400, loginHint: ""
+        },
+        {
+          match: "Amrita", fallback: { name: "Amrita Vishwa Vidyapeetham — AEEE 2027", aisheCode: "U-0436", district: "Coimbatore", discipline: "Engineering", academicL: 3.0, hostelL: 1.2, applyBy: "15 Apr 2027", exam: "15 Apr - 7 May 2027", portal: "https://aeee.amrita.edu/" },
+          status: "Shortlisted", branch: "ECE", appNo: "", feePaid: 0, loginHint: ""
+        }
+      ];
+      let added = 0;
+      picks.forEach((p, i) => {
+        const found = ALL_COLLEGES.find(c => (c.name || "").toLowerCase().includes(p.match.toLowerCase())) || p.fallback;
+        const k = collegeKey(found);
+        if (!workspace.applications.some(a => a.collegeKey === k)) {
+          workspace.applications.push({
+            id: "app_sample_" + i + "_" + Date.now(),
+            collegeKey: k,
+            name: found.name,
+            district: found.district || "",
+            discipline: found.discipline || "",
+            academicL: typeof found.academicL === "number" ? found.academicL : p.fallback.academicL,
+            hostelL: typeof found.hostelL === "number" ? found.hostelL : p.fallback.hostelL,
+            applyBy: found.applyBy && found.applyBy !== "TBD" ? found.applyBy : p.fallback.applyBy,
+            exam: found.exam && found.exam !== "TBD" ? found.exam : p.fallback.exam,
+            portal: found.portal || p.fallback.portal,
+            status: p.status,
+            branch: p.branch,
+            appNo: p.appNo,
+            appliedDate: p.status === "Applied" ? "2026-12-15" : "",
+            feePaid: p.feePaid,
+            payRef: p.status === "Applied" ? "UPI-SAMPLE-REF" : "",
+            loginHint: p.loginHint,
+            docs: { "10th Marksheet": true, "Photo & Sign": true },
+            notes: "Sample entry — edit or remove anytime."
+          });
+          added++;
+        }
+      });
+      saveWorkspace();
+      renderApplications();
+      renderCalendar();
+      renderBudget();
+      renderCards();
+      toast(added ? `Loaded ${added} sample TN colleges (notice the April exam overlap in Calendar!).` : "Sample colleges are already in your tracker.", "info");
+    }
+
+    function renderApplications() {
+      const apps = workspace.applications;
+      const filter = document.getElementById("appFilterStatus").value;
+      const totalPaid = apps.reduce((s, a) => s + (Number(a.feePaid) || 0), 0);
+      const appliedCount = apps.filter(a => ["Applied", "Admit Card", "Exam Done", "Offer / Counselling", "Joined"].includes(a.status)).length;
+      const clashes = computeCalendarEvents().clashes.length;
+
+      document.getElementById("appKpiRow").innerHTML = `
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">Tracked Colleges</p>
+          <p class="text-xl font-extrabold text-[#2E2B7A] mt-0.5">${apps.length}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">Applied / Active</p>
+          <p class="text-xl font-extrabold text-[#4C4AE6] mt-0.5">${appliedCount}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">Total Fees Paid</p>
+          <p class="text-xl font-extrabold text-[#009966] mt-0.5">₹${totalPaid.toLocaleString("en-IN")}</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500">Exam Overlaps</p>
+          <p class="text-xl font-extrabold ${clashes ? "text-rose-600" : "text-slate-700"} mt-0.5">${clashes}</p>
+        </div>
+      `;
+
+      const list = filter === "All" ? apps : apps.filter(a => a.status === filter);
+      const el = document.getElementById("applicationsList");
+      if (!list.length) {
+        el.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+          No colleges tracked yet. Click <strong>+ Track / Apply</strong> on any college in Discover, or click <strong>Load 3 Sample TN Colleges</strong> above to test clash detection &amp; CSV export.
+        </div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(a => {
+        const badgeCls = STATUS_COLORS[a.status] || "bg-slate-100 text-slate-700 border-slate-200";
+        const docsDone = DEFAULT_DOCS.filter(d => a.docs && a.docs[d]).length;
+        return `
+          <div class="border border-slate-200 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:border-indigo-200 transition">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="font-bold text-sm text-slate-900">${escapeHtml(a.name)}</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeCls}">${escapeHtml(a.status)}</span>
+              </div>
+              <p class="text-xs text-slate-500">
+                ${escapeHtml(a.district || "Tamil Nadu")} • ${escapeHtml(a.discipline || "UG")}
+                ${a.branch ? ` • Branch: <strong class="text-slate-700">${escapeHtml(a.branch)}</strong>` : ""}
+              </p>
+              <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600 pt-0.5">
+                <span><strong>Apply by:</strong> ${escapeHtml(a.applyBy || "TBD")}</span>
+                <span><strong>Exam:</strong> ${escapeHtml(a.exam || "TBD")}</span>
+                ${a.appNo ? `<span><strong>App #:</strong> ${escapeHtml(a.appNo)}</span>` : ""}
+                ${a.feePaid ? `<span><strong>Paid:</strong> ₹${Number(a.feePaid).toLocaleString("en-IN")}</span>` : ""}
+                <span><strong>Docs:</strong> ${docsDone}/${DEFAULT_DOCS.length}</span>
+              </div>
+              ${a.loginHint ? `<p class="text-[11px] text-amber-800 bg-amber-50/70 inline-block px-2 py-0.5 rounded mt-0.5">Login hint: ${escapeHtml(a.loginHint)}</p>` : ""}
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${a.portal ? `<a href="${escapeHtml(a.portal)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">Portal →</a>` : ""}
+              <button onclick='openApplicationModal(${JSON.stringify(a.id)})' class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#4C4AE6] text-white hover:bg-[#3e3cd1]">Edit / Log Details</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openApplicationModal(id) {
+      const a = workspace.applications.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById("amId").value = a.id;
+      document.getElementById("appModalTitle").textContent = a.name;
+      document.getElementById("appModalSub").textContent = `${a.district || "Tamil Nadu"} • Apply by: ${a.applyBy || "TBD"} • Exam: ${a.exam || "TBD"}`;
+      document.getElementById("amStatus").value = a.status || "Shortlisted";
+      document.getElementById("amBranch").value = a.branch || "";
+      document.getElementById("amAppNo").value = a.appNo || "";
+      document.getElementById("amAppliedDate").value = a.appliedDate || "";
+      document.getElementById("amFeePaid").value = a.feePaid || "";
+      document.getElementById("amPayRef").value = a.payRef || "";
+      document.getElementById("amLoginHint").value = a.loginHint || "";
+      document.getElementById("amNotes").value = a.notes || "";
+      document.getElementById("amChecklist").innerHTML = DEFAULT_DOCS.map((doc, i) => `
+        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+          <input type="checkbox" id="amDoc_${i}" ${a.docs && a.docs[doc] ? "checked" : ""} class="rounded border-slate-300 text-[#009966]" />
+          ${escapeHtml(doc)}
+        </label>
+      `).join("");
+      openModal("appModal");
+    }
+
+    function saveApplicationDetails() {
+      const id = document.getElementById("amId").value;
+      const a = workspace.applications.find(x => x.id === id);
+      if (!a) return;
+      a.status = document.getElementById("amStatus").value;
+      a.branch = document.getElementById("amBranch").value.trim();
+      a.appNo = document.getElementById("amAppNo").value.trim();
+      a.appliedDate = document.getElementById("amAppliedDate").value;
+      a.feePaid = Number(document.getElementById("amFeePaid").value) || 0;
+      a.payRef = document.getElementById("amPayRef").value.trim();
+      a.loginHint = document.getElementById("amLoginHint").value.trim();
+      a.notes = document.getElementById("amNotes").value.trim();
+      a.docs = {};
+      DEFAULT_DOCS.forEach((doc, i) => { a.docs[doc] = document.getElementById("amDoc_" + i).checked; });
+      saveWorkspace();
+      closeModal("appModal");
+      renderApplications();
+      renderCards();
+      renderBudget();
+      toast("Application details saved.", "success");
+    }
+
+    function deleteTrackedFromModal() {
+      const id = document.getElementById("amId").value;
+      workspace.applications = workspace.applications.filter(x => x.id !== id);
+      saveWorkspace();
+      closeModal("appModal");
+      renderApplications();
+      renderCalendar();
+      renderBudget();
+      renderCards();
+      toast("Removed from tracker.", "info");
+    }
+
+    function exportApplicationsCsv() {
+      if (!workspace.applications.length) { toast("No tracked applications to export.", "error"); return; }
+      const headers = ["College", "District", "Discipline", "Status", "Branch", "Application No", "Applied Date", "Fee Paid (INR)", "Payment Ref", "Login Hint", "Apply By", "Exam", "Docs Completed", "Notes"];
+      const csvCell = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = workspace.applications.map(a => [
+        a.name, a.district, a.discipline, a.status, a.branch, a.appNo, a.appliedDate, a.feePaid, a.payRef, a.loginHint, a.applyBy, a.exam,
+        `${DEFAULT_DOCS.filter(d => a.docs && a.docs[d]).length}/${DEFAULT_DOCS.length}`, a.notes
+      ].map(csvCell).join(","));
+      downloadFile("eduswa-applications.csv", [headers.map(csvCell).join(","), ...rows].join("\n"), "text/csv;charset=utf-8");
+      toast("Exported eduswa-applications.csv.", "success");
+      window.trackEvent("export_csv", { count: workspace.applications.length });
+    }
+
+    // ---- Tab 3: Calendar & Clash Detection ----
+    function parseDateRanges(text) {
+      if (!text || /tbd|unannounced|not announced/i.test(text)) return [];
+      const results = [];
+      const s = String(text).replace(/[–—]/g, "-");
+      // Cross-month range e.g. 27 Apr - 2 May 2027 or 15 Apr - 7 May 2027
+      const crossRe = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*-\s*(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
+      let m;
+      while ((m = crossRe.exec(s)) !== null) {
+        const y = Number(m[5]);
+        results.push({
+          start: new Date(y, MONTHS[m[2].toLowerCase().slice(0, 3)], Number(m[1])),
+          end: new Date(y, MONTHS[m[4].toLowerCase().slice(0, 3)], Number(m[3]))
+        });
+      }
+      if (results.length) return results;
+      // Same-month range e.g. 17-18 Apr 2027
+      const sameRe = /(\d{1,2})\s*-\s*(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
+      while ((m = sameRe.exec(s)) !== null) {
+        const y = Number(m[4]), mo = MONTHS[m[3].toLowerCase().slice(0, 3)];
+        results.push({ start: new Date(y, mo, Number(m[1])), end: new Date(y, mo, Number(m[2])) });
+      }
+      // Single dates e.g. 31 Mar 2027
+      const singleRe = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s*(202\d)/gi;
+      while ((m = singleRe.exec(s)) !== null) {
+        const d = new Date(Number(m[3]), MONTHS[m[2].toLowerCase().slice(0, 3)], Number(m[1]));
+        if (!results.some(r => d >= r.start && d <= r.end)) results.push({ start: d, end: d });
+      }
+      return results;
+    }
+
+    function fmtShort(d) {
+      return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    function computeCalendarEvents() {
+      const events = [];
+      workspace.applications.filter(a => a.status !== "Dropped").forEach(a => {
+        parseDateRanges(a.applyBy).forEach(r => events.push({ title: `${a.name} — Application Deadline`, college: a.name, type: "deadline", start: r.start, end: r.end }));
+        parseDateRanges(a.exam).forEach(r => events.push({ title: `${a.name} — Exam`, college: a.name, type: "exam", start: r.start, end: r.end }));
+      });
+      workspace.customEvents.forEach(e => {
+        const sd = new Date(e.startDate + "T00:00:00");
+        const ed = e.endDate ? new Date(e.endDate + "T00:00:00") : sd;
+        events.push({ title: e.title, college: "Custom", type: e.type || "visit", start: sd, end: ed, customId: e.id });
+      });
+      events.sort((a, b) => a.start - b.start);
+
+      const examEvents = events.filter(e => e.type === "exam");
+      const clashes = [];
+      for (let i = 0; i < examEvents.length; i++) {
+        for (let j = i + 1; j < examEvents.length; j++) {
+          if (examEvents[i].college === examEvents[j].college) continue;
+          if (examEvents[i].start <= examEvents[j].end && examEvents[j].start <= examEvents[i].end) {
+            clashes.push({ a: examEvents[i], b: examEvents[j] });
+          }
+        }
+      }
+      return { events, clashes };
+    }
+
+    function renderCalendar() {
+      const { events, clashes } = computeCalendarEvents();
+      const box = document.getElementById("clashAlertBox");
+      if (clashes.length) {
+        box.classList.remove("hidden");
+        box.innerHTML = `<div class="text-sm font-bold text-rose-800">⚠️ ${clashes.length} Exam Window Overlap${clashes.length > 1 ? "s" : ""} Detected</div>` +
+          clashes.map(cl => `<p class="text-xs text-rose-700">• <strong>${escapeHtml(cl.a.college)}</strong> (${fmtShort(cl.a.start)} – ${fmtShort(cl.a.end)}) overlaps with <strong>${escapeHtml(cl.b.college)}</strong> (${fmtShort(cl.b.start)} – ${fmtShort(cl.b.end)}). Choose non-clashing slots during slot booking!</p>`).join("");
+      } else {
+        box.classList.add("hidden");
+      }
+
+      const tl = document.getElementById("calendarTimeline");
+      if (!events.length) {
+        tl.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+          No dated deadlines or exams yet. Track colleges in <strong>Discover</strong> (or load the 3 sample TN colleges in <strong>My Applications</strong>) to populate your calendar and detect exam clashes.
+        </div>`;
+        return;
+      }
+
+      const groups = {};
+      events.forEach(ev => {
+        const key = ev.start.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+        (groups[key] = groups[key] || []).push(ev);
+      });
+
+      tl.innerHTML = Object.entries(groups).map(([month, items]) => `
+        <div class="space-y-2">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-100 pb-1">${escapeHtml(month)}</h3>
+          ${items.map(ev => {
+            const cls = ev.type === "exam" ? "border-l-4 border-l-rose-500 bg-rose-50/40" : ev.type === "deadline" ? "border-l-4 border-l-[#F29C0B] bg-amber-50/40" : "border-l-4 border-l-[#009966] bg-emerald-50/40";
+            const dateStr = ev.start.getTime() === ev.end.getTime() ? fmtShort(ev.start) : `${fmtShort(ev.start)} – ${fmtShort(ev.end)}`;
+            return `
+              <div class="rounded-lg border border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 ${cls}">
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${escapeHtml(ev.title)}</p>
+                  <p class="text-[11px] text-slate-600">${dateStr} • <span class="uppercase font-semibold">${escapeHtml(ev.type)}</span></p>
+                </div>
+                ${ev.customId ? `<button onclick='deleteCustomEvent(${JSON.stringify(ev.customId)})' class="text-xs text-slate-400 hover:text-rose-600 font-bold">&times;</button>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `).join("");
+    }
+
+    function openAddEventModal() { openModal("eventModal"); }
+    function confirmAddEvent() {
+      const title = document.getElementById("evTitle").value.trim();
+      const startDate = document.getElementById("evStart").value;
+      if (!title || !startDate) { toast("Enter both a title and start date.", "error"); return; }
+      workspace.customEvents.push({
+        id: "ev_" + Date.now(),
+        title,
+        type: document.getElementById("evType").value,
+        startDate,
+        endDate: document.getElementById("evEnd").value || startDate
+      });
+      saveWorkspace();
+      closeModal("eventModal");
+      document.getElementById("evTitle").value = "";
+      renderCalendar();
+      toast("Custom date added.", "success");
+    }
+
+    function deleteCustomEvent(id) {
+      workspace.customEvents = workspace.customEvents.filter(e => e.id !== id);
+      saveWorkspace();
+      renderCalendar();
+    }
+
+    function toIcsDate(d) {
+      const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0");
+      return `${y}${m}${day}`;
+    }
+
+    function exportCalendarIcs() {
+      const { events } = computeCalendarEvents();
+      if (!events.length) { toast("No calendar events to export.", "error"); return; }
+      const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EduSwa//Admissions Planner//EN"];
+      events.forEach((ev, idx) => {
+        const endPlus = new Date(ev.end); endPlus.setDate(endPlus.getDate() + 1);
+        lines.push("BEGIN:VEVENT", `UID:eduswa-${idx}-${Date.now()}@eduswa.illamdigital.com`, `DTSTART;VALUE=DATE:${toIcsDate(ev.start)}`, `DTEND;VALUE=DATE:${toIcsDate(endPlus)}`, `SUMMARY:${ev.title.replace(/[,;]/g, " ")}`, "END:VEVENT");
+      });
+      lines.push("END:VCALENDAR");
+      downloadFile("eduswa-admissions-calendar.ics", lines.join("\r\n"), "text/calendar;charset=utf-8");
+      toast("Downloaded eduswa-admissions-calendar.ics.", "success");
+      window.trackEvent("export_ics", { count: events.length });
+    }
+
+    // ---- Tab 4: Reminders ----
+    function openReminderModal(college = "", title = "") {
+      if (workspace.reminders.length >= FREE_REMINDER_LIMIT) {
+        toast(`Free tier allows up to ${FREE_REMINDER_LIMIT} reminders. Delete a completed one to add more.`, "error");
+        return;
+      }
+      document.getElementById("rmCollege").value = college;
+      document.getElementById("rmTitle").value = title;
+      document.getElementById("rmDate").value = "";
+      openModal("remModal");
+    }
+
+    function confirmAddReminder() {
+      const title = document.getElementById("rmTitle").value.trim();
+      const dueDate = document.getElementById("rmDate").value;
+      if (!title || !dueDate) { toast("Enter a reminder title and due date.", "error"); return; }
+      workspace.reminders.push({
+        id: "rem_" + Date.now(),
+        title,
+        college: document.getElementById("rmCollege").value.trim(),
+        dueDate,
+        leadDays: Number(document.getElementById("rmLead").value) || 3,
+        done: false
+      });
+      saveWorkspace();
+      closeModal("remModal");
+      renderReminders();
+      toast("Reminder saved.", "success");
+      window.trackEvent("reminder_added", { count: workspace.reminders.length });
+    }
+
+    function toggleReminder(id) {
+      const r = workspace.reminders.find(x => x.id === id);
+      if (r) { r.done = !r.done; saveWorkspace(); renderReminders(); }
+    }
+
+    function deleteReminder(id) {
+      workspace.reminders = workspace.reminders.filter(x => x.id !== id);
+      saveWorkspace();
+      renderReminders();
+    }
+
+    function renderReminders() {
+      const el = document.getElementById("remindersList");
+      const sorted = [...workspace.reminders].sort((a, b) => Number(a.done) - Number(b.done) || a.dueDate.localeCompare(b.dueDate));
+      if (!sorted.length) {
+        el.innerHTML = `<div class="text-center py-8 border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">No reminders set yet. Click <strong>+ Add Reminder</strong> here or on any college card in Discover.</div>`;
+        return;
+      }
+      el.innerHTML = sorted.map(r => `
+        <div class="border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 ${r.done ? "bg-slate-50 opacity-60" : "bg-white"}">
+          <label class="flex items-start gap-2.5 cursor-pointer min-w-0">
+            <input type="checkbox" ${r.done ? "checked" : ""} onchange='toggleReminder(${JSON.stringify(r.id)})' class="mt-0.5 rounded border-slate-300 text-[#009966]" />
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 ${r.done ? "line-through" : ""}">${escapeHtml(r.title)}</p>
+              <p class="text-[11px] text-slate-500">${r.college ? escapeHtml(r.college) + " • " : ""}Due ${escapeHtml(r.dueDate)} • Remind ${r.leadDays}d before</p>
+            </div>
+          </label>
+          <button onclick='deleteReminder(${JSON.stringify(r.id)})' class="text-xs text-slate-400 hover:text-rose-600 font-bold shrink-0">&times;</button>
+        </div>
+      `).join("");
+    }
+
+    // ---- Tab 5: Profile & 4-Year Budget ----
+    function syncProfileForm() {
+      const p = workspace.profile;
+      document.getElementById("profName").value = p.name || "";
+      document.getElementById("profCycle").value = p.cycle || "UG 2027–28";
+      document.getElementById("profBoard").value = p.board || "CBSE (PCM)";
+      document.getElementById("profDistrict").value = p.district || "";
+      document.getElementById("profStay").value = p.stay || "hostel";
+      document.getElementById("profBudget4Y").value = p.budget4Y != null ? p.budget4Y : 16;
+    }
+
+    function saveProfile() {
+      workspace.profile = {
+        name: document.getElementById("profName").value.trim(),
+        cycle: document.getElementById("profCycle").value,
+        board: document.getElementById("profBoard").value,
+        district: document.getElementById("profDistrict").value.trim(),
+        stay: document.getElementById("profStay").value,
+        budget4Y: parseFloat(document.getElementById("profBudget4Y").value) || 16
+      };
+      saveWorkspace();
+      renderBudget();
+      toast("Student profile & budget saved.", "success");
+    }
+
+    function renderBudget() {
+      const totalPaid = workspace.applications.reduce((s, a) => s + (Number(a.feePaid) || 0), 0);
+      document.getElementById("budgetPaidBadge").textContent = `App Fees Paid: ₹${totalPaid.toLocaleString("en-IN")}`;
+      const cap = Number(workspace.profile.budget4Y) || 16;
+      const stay = workspace.profile.stay || "hostel";
+      const wrap = document.getElementById("budgetBars");
+
+      const withFees = workspace.applications.filter(a => typeof a.academicL === "number" && a.status !== "Dropped");
+      if (!withFees.length) {
+        wrap.innerHTML = `<p class="text-slate-500 py-4 text-center border border-dashed border-slate-200 rounded-xl">Track colleges with published fee estimates to see your 4-year cost projection against your ₹${cap}L target.</p>`;
+        return;
+      }
+
+      wrap.innerHTML = withFees.map(a => {
+        const annual = a.academicL + (stay === "hostel" ? (a.hostelL || 0) : 0);
+        const total4Y = annual * 4;
+        const pct = Math.min(100, Math.round((total4Y / cap) * 100));
+        const over = total4Y > cap;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-800 truncate">${escapeHtml(a.name)}</span>
+              <span class="font-bold shrink-0 ${over ? "text-rose-600" : "text-[#009966]"}">₹${total4Y.toFixed(1)}L / 4 yrs ${over ? "(Over)" : ""}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${over ? "bg-rose-500" : "bg-[#4C4AE6]"}" style="width: ${pct}%"></div>
+            </div>
+            <p class="text-[10px] text-slate-400">Est. ₹${annual.toFixed(1)}L/yr (${stay === "hostel" ? "Academic + Hostel" : "Day Scholar"}) • Target: ₹${cap}L</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function exportWorkspaceJson() {
+      downloadFile("eduswa-workspace-backup.json", JSON.stringify(workspace, null, 2), "application/json");
+      toast("Backup downloaded.", "success");
+    }
+
+    function importWorkspaceJson(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          workspace = Object.assign(defaultWorkspace(), parsed);
+          workspace.profile = Object.assign(defaultWorkspace().profile, parsed.profile || {});
+          saveWorkspace();
+          syncProfileForm();
+          renderPresets(); renderApplications(); renderCalendar(); renderReminders(); renderBudget(); renderCards();
+          toast("Workspace restored from backup.", "success");
+        } catch (_) {
+          toast("Invalid backup JSON file.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
     }
 
     async function init() {
@@ -384,7 +1500,6 @@
         if (status) {
           document.getElementById("syncStatusText").textContent = `Last synced: ${status.lastSyncedIST} • Auto-refreshes ${status.schedule} (+${status.newThisSync} new, ${status.updatedThisSync} updated)`;
         }
-
         populateSelect("filterDistrict", ALL_COLLEGES.map(c => c.district), "All Districts");
         populateSelect("filterDiscipline", ALL_COLLEGES.map(c => c.discipline), "All Disciplines");
         populateSelect("filterManagement", ALL_COLLEGES.map(c => c.management), "All Types");
@@ -397,6 +1512,7 @@
     }
 
     initGoogleSSO();
+    loadWorkspace();
     init();
   </script>
 </body>
