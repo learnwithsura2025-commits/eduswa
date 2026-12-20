@@ -388,6 +388,43 @@
         </div>
       </div>
 
+      <!-- Family Sharing (Student + Parent 1 + Parent 2 Cloud Sync) -->
+      <div class="bg-white rounded-xl border border-indigo-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-[#2E2B7A]">Family Sharing (Live Cloud Sync)</h2>
+            <p class="text-xs text-slate-500">Add <strong>Parent 1</strong> and <strong>Parent 2</strong> Gmail addresses so Student + both parents see and update the exact same applications, calendar &amp; reminders across devices.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="cloudSyncPill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">Sign in to enable Cloud Sync</span>
+            <button id="syncNowBtn" onclick="pullFamilyWorkspace(true)" class="hidden text-xs font-semibold px-3 py-1 rounded-lg border border-indigo-200 text-[#4C4AE6] hover:bg-indigo-50">Sync Now</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Student / Primary Owner Gmail</label>
+            <input id="famOwnerEmail" type="email" readonly placeholder="Sign in with Google SSO" class="w-full text-sm border border-slate-200 bg-slate-50 rounded-lg px-2.5 py-1.5 text-slate-600" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Parent 1 Gmail</label>
+            <input id="famParent1Email" type="email" placeholder="e.g. amma@gmail.com" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Parent 2 Gmail</label>
+            <input id="famParent2Email" type="email" placeholder="e.g. appa@gmail.com" class="w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button id="saveFamilyBtn" onclick="saveFamilyMembers()" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#009966] text-white hover:bg-emerald-700">Save &amp; Sync Family Access</button>
+            <span id="famRoleNote" class="text-[11px] text-slate-500">Only the primary owner can add or remove Parent Gmails.</span>
+          </div>
+          <span id="famLastUpdated" class="text-[11px] text-slate-500"></span>
+        </div>
+      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 p-4 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
         <span><strong>Privacy Note:</strong> Never save real portal passwords inside EduSwa notes—use login hints like <em>"registered with parent Gmail ending …25"</em>.</span>
         <span class="text-slate-400">Source: AISHE Directory + Verified Official Portals</span>
@@ -599,7 +636,7 @@
         applications: [], // { id, collegeKey, name, district, discipline, academicL, hostelL, applyBy, exam, portal, status, branch, appNo, appliedDate, feePaid, payRef, loginHint, docs: {}, notes }
         reminders: [],    // { id, title, college, dueDate, leadDays, done }
         customEvents: [], // { id, title, type, startDate, endDate }
-        profile: { name: "", cycle: "UG 2027–28", board: "CBSE (PCM)", district: "", stay: "hostel", budget4Y: 16 }
+        profile: { name: "", cycle: "UG 2027–28", board: "CBSE (PCM)", district: "", stay: "hostel", budget4Y: 16, parent1Email: "", parent2Email: "" }
       };
     }
 
@@ -631,11 +668,217 @@
       renderBudget();
     }
 
-    function saveWorkspace() {
+    let familySyncMeta = { ownerEmail: "", isOwner: true, role: "owner", updatedAt: null, updatedBy: "", version: 0 };
+    let syncTimer = null;
+
+    function saveWorkspace(skipCloudPush = false) {
       try {
         localStorage.setItem(wsKey(), JSON.stringify(workspace));
       } catch (_) {}
       updateBadges();
+      if (!skipCloudPush && currentUser && currentUser.idToken) {
+        scheduleCloudPush();
+      }
+    }
+
+    function setCloudPill(text, tone = "slate") {
+      const pill = document.getElementById("cloudSyncPill");
+      const wsBadge = document.getElementById("workspaceBadge");
+      const map = {
+        slate: "bg-slate-100 text-slate-600 border-slate-200",
+        emerald: "bg-emerald-50 text-[#009966] border-emerald-200",
+        amber: "bg-amber-50 text-amber-800 border-amber-200",
+        rose: "bg-rose-50 text-rose-700 border-rose-200",
+        indigo: "bg-indigo-50 text-[#4C4AE6] border-indigo-200"
+      };
+      if (pill) {
+        pill.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full border " + (map[tone] || map.slate);
+        pill.textContent = text;
+      }
+      if (wsBadge && currentUser) {
+        wsBadge.textContent = text;
+      }
+    }
+
+    function isTokenLikelyValid() {
+      if (!currentUser || !currentUser.idToken) return false;
+      try {
+        const p = decodeJwtPayload(currentUser.idToken);
+        return Boolean(p.exp && p.exp > Math.floor(Date.now() / 1000) + 30);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function renderFamilyCard() {
+      const ownerEl = document.getElementById("famOwnerEmail");
+      const p1El = document.getElementById("famParent1Email");
+      const p2El = document.getElementById("famParent2Email");
+      const saveBtn = document.getElementById("saveFamilyBtn");
+      const syncBtn = document.getElementById("syncNowBtn");
+      const lastEl = document.getElementById("famLastUpdated");
+      const roleNote = document.getElementById("famRoleNote");
+      if (!ownerEl) return;
+
+      if (!currentUser) {
+        ownerEl.value = "";
+        p1El.value = workspace.profile.parent1Email || "";
+        p2El.value = workspace.profile.parent2Email || "";
+        p1El.readOnly = false;
+        p2El.readOnly = false;
+        saveBtn.disabled = false;
+        syncBtn.classList.add("hidden");
+        lastEl.textContent = "";
+        roleNote.textContent = "Sign in with Google SSO to turn on shared cloud sync for your family.";
+        setCloudPill("Sign in to enable Cloud Sync", "slate");
+        return;
+      }
+
+      syncBtn.classList.remove("hidden");
+      ownerEl.value = familySyncMeta.ownerEmail || currentUser.email || "";
+      p1El.value = workspace.profile.parent1Email || "";
+      p2El.value = workspace.profile.parent2Email || "";
+      const canEditMembers = familySyncMeta.isOwner !== false;
+      p1El.readOnly = !canEditMembers;
+      p2El.readOnly = !canEditMembers;
+      p1El.classList.toggle("bg-slate-50", !canEditMembers);
+      p2El.classList.toggle("bg-slate-50", !canEditMembers);
+      roleNote.textContent = canEditMembers
+        ? "You are the primary owner — add Parent 1 & Parent 2 Gmails to share."
+        : `Connected to ${familySyncMeta.ownerEmail}'s shared family workspace (${familySyncMeta.role}).`;
+      if (familySyncMeta.updatedAt) {
+        const dt = new Date(familySyncMeta.updatedAt);
+        lastEl.textContent = `Last updated by ${familySyncMeta.updatedBy || "family member"} • ${dt.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+      } else {
+        lastEl.textContent = "";
+      }
+    }
+
+    function applyWorkspaceFromCloud(data) {
+      familySyncMeta = {
+        ownerEmail: data.ownerEmail || currentUser.email,
+        isOwner: data.isOwner !== false,
+        role: data.role || "owner",
+        updatedAt: data.updatedAt || null,
+        updatedBy: data.updatedBy || "",
+        version: data.version || 0
+      };
+      if (data.workspace && typeof data.workspace === "object") {
+        workspace = Object.assign(defaultWorkspace(), data.workspace);
+        workspace.profile = Object.assign(defaultWorkspace().profile, data.workspace.profile || {});
+      }
+      if (data.members) {
+        workspace.profile.parent1Email = data.members.parent1Email || "";
+        workspace.profile.parent2Email = data.members.parent2Email || "";
+      }
+      saveWorkspace(true);
+      syncProfileForm();
+      renderPresets(); renderApplications(); renderCalendar(); renderReminders(); renderBudget(); renderCards(); renderFamilyCard();
+    }
+
+    async function pullFamilyWorkspace(manual = false) {
+      if (!currentUser || !isTokenLikelyValid()) {
+        if (currentUser && manual) toast("Your Google session expired — please sign in again to sync.", "error");
+        setCloudPill("Sign in again to sync", "amber");
+        renderFamilyCard();
+        return;
+      }
+      setCloudPill("Syncing…", "indigo");
+      try {
+        const resp = await fetch("/api/workspace", {
+          headers: { "Authorization": "Bearer " + currentUser.idToken }
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setCloudPill("Local only (Cloud pending)", "amber");
+          if (manual) toast(data.error || "Cloud sync unavailable right now.", "error");
+          return;
+        }
+        if (data.found) {
+          applyWorkspaceFromCloud(data);
+          setCloudPill("Cloud Synced ✓", "emerald");
+          if (manual) toast("Synced latest family updates!", "success");
+        } else {
+          familySyncMeta = { ownerEmail: currentUser.email, isOwner: true, role: "owner", updatedAt: null, updatedBy: "", version: 0 };
+          renderFamilyCard();
+          setCloudPill("Ready to sync", "indigo");
+          // Push local workspace on first sign-in if there is anything saved
+          if (workspace.applications.length || workspace.reminders.length || workspace.presets.length || workspace.profile.parent1Email || workspace.profile.parent2Email) {
+            pushFamilyWorkspace(false);
+          }
+        }
+      } catch (e) {
+        setCloudPill("Offline / Local copy", "amber");
+        if (manual) toast("Could not reach sync server.", "error");
+      }
+    }
+
+    async function pushFamilyWorkspace(manual = false, memberUpdate = null) {
+      if (!currentUser || !isTokenLikelyValid()) {
+        if (manual) toast("Please sign in with Google SSO first to share across devices.", "error");
+        return;
+      }
+      setCloudPill("Saving…", "indigo");
+      try {
+        const payload = { workspace };
+        if (memberUpdate) payload.members = memberUpdate;
+        const resp = await fetch("/api/workspace", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + currentUser.idToken
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setCloudPill("Sync error", "rose");
+          if (manual) toast(data.error || "Could not save family workspace.", "error");
+          return;
+        }
+        familySyncMeta = {
+          ownerEmail: data.ownerEmail || currentUser.email,
+          isOwner: data.isOwner !== false,
+          role: data.role || "owner",
+          updatedAt: data.updatedAt || new Date().toISOString(),
+          updatedBy: data.updatedBy || currentUser.name || currentUser.email,
+          version: data.version || 1
+        };
+        if (data.members) {
+          workspace.profile.parent1Email = data.members.parent1Email || "";
+          workspace.profile.parent2Email = data.members.parent2Email || "";
+        }
+        saveWorkspace(true);
+        renderFamilyCard();
+        setCloudPill("Cloud Synced ✓", "emerald");
+        if (manual) toast("Family workspace saved & synced!", "success");
+      } catch (e) {
+        setCloudPill("Offline / Local copy", "amber");
+        if (manual) toast("Could not reach sync server.", "error");
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (syncTimer) clearTimeout(syncTimer);
+      setCloudPill("Saving…", "indigo");
+      syncTimer = setTimeout(() => { pushFamilyWorkspace(false); }, 1100);
+    }
+
+    function saveFamilyMembers() {
+      const p1 = document.getElementById("famParent1Email").value.trim().toLowerCase();
+      const p2 = document.getElementById("famParent2Email").value.trim().toLowerCase();
+      const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (p1 && !emailRe.test(p1)) { toast("Enter a valid Gmail address for Parent 1.", "error"); return; }
+      if (p2 && !emailRe.test(p2)) { toast("Enter a valid Gmail address for Parent 2.", "error"); return; }
+      workspace.profile.parent1Email = p1;
+      workspace.profile.parent2Email = p2;
+      saveWorkspace(true);
+      if (!currentUser) {
+        toast("Saved locally. Sign in with Google SSO to share with Parent 1 & Parent 2 across devices.", "info");
+        return;
+      }
+      pushFamilyWorkspace(true, { parent1Email: p1, parent2Email: p2 });
+      window.trackEvent("family_members_updated", { has_p1: Boolean(p1), has_p2: Boolean(p2) });
     }
 
     function checkGuestImportBanner() {
@@ -723,12 +966,13 @@
     function handleCredentialResponse(response) {
       try {
         const p = decodeJwtPayload(response.credential);
-        currentUser = { name: p.name, email: p.email, picture: p.picture, sub: p.sub, signedInAt: new Date().toISOString() };
+        currentUser = { name: p.name, email: p.email, picture: p.picture, sub: p.sub, idToken: response.credential, signedInAt: new Date().toISOString() };
         localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(currentUser));
         updateAuthUI();
         loadWorkspace();
         renderCards();
         toast(`Welcome, ${p.name || p.email}!`, "success");
+        pullFamilyWorkspace(false);
         window.trackEvent("login", { method: "google_sso", is_admin: isAdmin(currentUser.email) });
       } catch (e) {
         console.error("Failed to decode Google credential:", e);
@@ -808,7 +1052,7 @@
       if (name === "applications") renderApplications();
       if (name === "calendar") renderCalendar();
       if (name === "reminders") renderReminders();
-      if (name === "profile") renderBudget();
+      if (name === "profile") { renderBudget(); renderFamilyCard(); }
       window.trackEvent("tab_view", { tab: name });
     }
 
@@ -1833,7 +2077,9 @@
         board: document.getElementById("profBoard").value,
         district: document.getElementById("profDistrict").value.trim(),
         stay: document.getElementById("profStay").value,
-        budget4Y: parseFloat(document.getElementById("profBudget4Y").value) || 16
+        budget4Y: parseFloat(document.getElementById("profBudget4Y").value) || 16,
+        parent1Email: workspace.profile.parent1Email || "",
+        parent2Email: workspace.profile.parent2Email || ""
       };
       saveWorkspace();
       renderBudget();
@@ -1933,6 +2179,13 @@
 
     initGoogleSSO();
     loadWorkspace();
+    renderFamilyCard();
+    if (currentUser && isTokenLikelyValid()) { pullFamilyWorkspace(false); }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && currentUser && isTokenLikelyValid()) {
+        pullFamilyWorkspace(false);
+      }
+    });
     init();
   </script>
 </body>
