@@ -1,11 +1,11 @@
 {
-  "lastSyncedIST": "20 Dec 2026, 08:45 AM IST",
-  "lastSyncedISO": "2026-12-20T08:45:02.969475+05:30",
+  "lastSyncedIST": "20 Dec 2026, 08:53 AM IST",
+  "lastSyncedISO": "2026-12-20T08:53:52.483732+05:30",
   "schedule": "Every Sunday at 07:30 AM IST",
-  "source": "overrides-only",
-  "totalColleges": 7,
-  "csvRowsProcessed": 0,
-  "newThisSync": 0,
+  "source": "TNEA-Data-CDN + data/tn_overrides.json",
+  "totalColleges": 376,
+  "csvRowsProcessed": 2281,
+  "newThisSync": 369,
   "updatedThisSync": 0,
   "state": "Tamil Nadu"
 }
