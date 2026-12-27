@@ -1,1 +1,137 @@
-[]
+[
+  {
+    "aisheCode": "U-0475",
+    "name": "Saveetha Institute of Medical and Technical Sciences (SIMATS)",
+    "portal": "https://www.saveetha.com/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "29 January 2027"
+    ],
+    "feesFound": [
+      "rs. 2026"
+    ],
+    "signals": [
+      "Apply now"
+    ]
+  },
+  {
+    "aisheCode": "U-0489",
+    "name": "Vels Institute of Science, Technology & Advanced Studies (VISTAS)",
+    "portal": "https://vistas.ac.in/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "26 February 2027",
+      "31 Jan 2027",
+      "31 January 2027",
+      "25 Feb 2027",
+      "26 Feb 2027"
+    ],
+    "feesFound": [
+      "rs,",
+      "rs 25"
+    ],
+    "signals": [
+      "last date",
+      "Apply Now",
+      "Counselling"
+    ]
+  },
+  {
+    "aisheCode": "U-0468",
+    "name": "Noorul Islam Centre for Higher Education (NICHE)",
+    "portal": "https://www.niuniv.com/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "22nd January 2027"
+    ],
+    "feesFound": [
+      "rs,"
+    ],
+    "signals": [
+      "counselling",
+      "APPLY NOW"
+    ]
+  },
+  {
+    "aisheCode": "U-0470",
+    "name": "Periyar Maniammai Institute of Science & Technology (PMIST)",
+    "portal": "https://www.pmu.edu/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "04 Feb 2027",
+      "03 Feb 2027"
+    ],
+    "feesFound": [
+      "rs 10000",
+      "rs,"
+    ],
+    "signals": [
+      "Counselling"
+    ]
+  },
+  {
+    "aisheCode": "U-0439",
+    "name": "Anna University (Main Campus - CEG / ACT / SAP / MIT)",
+    "portal": "https://www.annauniv.edu/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "09 Jan 2027",
+      "15 March 2027",
+      "08 Jan 2027",
+      "25 Jan 2027",
+      "10 Jan 2027",
+      "09 June 2027"
+    ],
+    "feesFound": [
+      "rs 275",
+      "rs,",
+      "₹20 Lakh",
+      "RS 28"
+    ],
+    "signals": [
+      "Counselling",
+      "Last Date"
+    ]
+  },
+  {
+    "aisheCode": "U-0483",
+    "name": "Tamil Nadu Dr. J. Jayalalithaa Fisheries University (TNJFU)",
+    "portal": "https://www.tnjfu.ac.in/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [],
+    "feesFound": [
+      "rs,",
+      "₹35",
+      "₹65 lakh",
+      "Rs. 52 lakh"
+    ],
+    "signals": [
+      "Last date"
+    ]
+  },
+  {
+    "aisheCode": "U-1157",
+    "name": "Shiv Nadar University Chennai",
+    "portal": "https://snuchennaiadmissions.com/",
+    "detectedAtIST": "27 Dec 2026, 01:30 PM IST",
+    "dates2027": [
+      "10 Apr 2027",
+      "17 Apr 2027",
+      "22 Apr 2027",
+      "29 Apr 2027",
+      "2 May 2027",
+      "March 31, 2027"
+    ],
+    "feesFound": [
+      "Rs 10,000",
+      "rs,",
+      "Rs. 1,500",
+      "Rs. 3,50,000"
+    ],
+    "signals": [
+      "Admissions Open",
+      "Counselling",
+      "Last date"
+    ]
+  }
+]
